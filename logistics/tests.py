@@ -121,6 +121,18 @@ class ParcelWorkflowTests(TestCase):
         csrf_client.force_login(self.customer)
         self.assertEqual(csrf_client.post(reverse("create_booking"), {}).status_code, 403)
 
+    def test_booking_form_shows_all_fields_and_rejects_missing_or_invalid_mobile(self):
+        self.client.force_login(self.customer)
+        page = self.client.get(reverse("create_booking"))
+        for label in ("Sender name", "Sender mobile", "Receiver name", "Receiver mobile", "Pickup address", "Delivery address", "Parcel type", "Parcel weight", "Booking date"):
+            with self.subTest(label=label):
+                self.assertContains(page, label)
+        response = self.client.post(reverse("create_booking"), {"sender_name": "Rahul", "sender_mobile": "abc", "receiver_name": "Amit", "receiver_mobile": "9876543211", "pickup_address": "A", "delivery_address": "B", "parcel_type": "Box", "parcel_weight": "1", "booking_date": date.today().isoformat()})
+        self.assertContains(response, "Enter a valid mobile number.")
+        response = self.client.post(reverse("create_booking"), {"sender_name": "", "sender_mobile": "9876543210", "receiver_name": "Amit", "receiver_mobile": "9876543211", "pickup_address": "A", "delivery_address": "B", "parcel_type": "Box", "parcel_weight": "1", "booking_date": date.today().isoformat()})
+        self.assertContains(response, "This field is required.")
+        self.assertFalse(Booking.objects.filter(customer=self.customer).exists())
+
     def test_rejection_sends_notification_once(self):
         booking = self.create_booking()
         self.client.force_login(self.staff)

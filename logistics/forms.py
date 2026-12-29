@@ -27,6 +27,18 @@ class BookingForm(forms.ModelForm):
         fields = ("sender_name", "sender_mobile", "receiver_name", "receiver_mobile", "pickup_address", "delivery_address", "parcel_type", "parcel_weight", "booking_date")
         widgets = {"booking_date": forms.DateInput(attrs={"type": "date"})}
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, field in self.fields.items():
+            field.widget.attrs["class"] = "form-control"
+            field.widget.attrs["autocomplete"] = "off"
+            if name in {"sender_mobile", "receiver_mobile"}:
+                field.widget.attrs.update({"type": "tel", "inputmode": "tel", "autocomplete": "tel"})
+            elif name in {"pickup_address", "delivery_address"}:
+                field.widget.attrs["rows"] = 3
+            elif name == "parcel_weight":
+                field.widget.attrs.update({"min": "0.01", "step": "0.01", "inputmode": "decimal"})
+
 
 class QuoteRequestForm(forms.ModelForm):
     class Meta:
