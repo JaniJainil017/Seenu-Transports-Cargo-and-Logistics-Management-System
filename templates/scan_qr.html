@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Scan tracking QR | Seenu Transports{% endblock %}
+{% block content %}<section class="container section narrow"><p class="eyebrow">QR TRACKING</p><h1>Scan a parcel QR code</h1><p class="text-muted">Allow camera access to scan a Seenu Transports tracking code. Camera scanning needs HTTPS or localhost and a supported browser.</p><div class="form-card"><video id="qr-camera" class="qr-camera" autoplay muted playsinline aria-label="QR code camera preview"></video><p id="qr-scan-message" class="small text-muted mt-3" role="status">Starting camera…</p><button id="stop-qr-camera" class="btn btn-outline-secondary" type="button">Stop camera</button></div></section>{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/qr-scanner.js' %}"></script>{% endblock %}

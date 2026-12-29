@@ -1,4 +1,6 @@
 import secrets
+import uuid
+from decimal import Decimal
 from django.conf import settings
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
@@ -50,6 +52,8 @@ class Booking(models.Model):
 
     customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="bookings")
     tracking_id = models.CharField(max_length=20, unique=True, blank=True, null=True)
+    invoice_number = models.CharField(max_length=32, unique=True, blank=True, null=True)
+    invoice_date = models.DateField(null=True, blank=True)
     sender_name = models.CharField(max_length=120)
     sender_mobile = models.CharField(max_length=20, validators=[mobile_validator])
     receiver_name = models.CharField(max_length=120)
@@ -58,6 +62,8 @@ class Booking(models.Model):
     delivery_address = models.TextField()
     parcel_type = models.CharField(max_length=80)
     parcel_weight = models.DecimalField(max_digits=7, decimal_places=2, validators=[MinValueValidator(0.01)])
+    shipping_charge = models.DecimalField(max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)])
+    additional_service_charge = models.DecimalField(max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)])
     booking_date = models.DateField(default=timezone.localdate)
     status = models.CharField(max_length=24, choices=Status.choices, default=Status.PENDING)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -76,6 +82,16 @@ class Booking(models.Model):
                     self.tracking_id = candidate
                     break
 
+    def assign_invoice_number(self):
+        if not self.invoice_number and self.pk:
+            self.invoice_number = f"STI-{timezone.localdate():%Y}-{self.pk:06d}"
+        if not self.invoice_date:
+            self.invoice_date = timezone.localdate()
+
+    @property
+    def total_charge(self):
+        return self.shipping_charge + self.additional_service_charge
+
 
 class Shipment(models.Model):
     class Status(models.TextChoices):
@@ -90,11 +106,99 @@ class Shipment(models.Model):
     current_status = models.CharField(max_length=24, choices=Status.choices, default=Status.CONFIRMED)
     current_location = models.CharField(max_length=120, blank=True)
     status_description = models.TextField(blank=True)
+    public_location = models.CharField(max_length=120, blank=True)
+    internal_notes = models.TextField(blank=True)
+    pickup_latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    pickup_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    destination_latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    destination_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    current_latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    current_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    qr_code = models.ImageField(upload_to="shipment_qr/", blank=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.booking}: {self.current_status}"
+
+
+class ShipmentStatusHistory(models.Model):
+    shipment = models.ForeignKey(Shipment, on_delete=models.CASCADE, related_name="history")
+    previous_status = models.CharField(max_length=24, blank=True)
+    new_status = models.CharField(max_length=24, choices=Shipment.Status.choices)
+    remarks = models.TextField(blank=True)
+    internal_notes = models.TextField(blank=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+    def __str__(self):
+        return f"{self.shipment.booking} · {self.new_status}"
+
+
+def create_payment_reference():
+    return f"PAY-{uuid.uuid4().hex[:14].upper()}"
+
+
+class Payment(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "Pending", "Pending"
+        PAID = "Paid", "Paid"
+        FAILED = "Failed", "Failed"
+        REFUNDED = "Refunded", "Refunded"
+
+    class Method(models.TextChoices):
+        CASH = "Cash", "Cash"
+        BANK_TRANSFER = "Bank Transfer", "Bank Transfer"
+        UPI = "UPI", "UPI"
+        ONLINE = "Online", "Online"
+
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name="payments")
+    amount = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
+    method = models.CharField(max_length=20, choices=Method.choices)
+    payment_reference = models.CharField(max_length=32, unique=True, default=create_payment_reference, editable=False)
+    transaction_reference = models.CharField(max_length=120, blank=True)
+    refund_of = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True, related_name="refund_records")
+    payment_date = models.DateTimeField(null=True, blank=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.payment_reference} · {self.status}"
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.method == self.Method.ONLINE and self.status == self.Status.PAID:
+            raise ValidationError({"status": "Online payments require verified gateway confirmation."})
+        if self.status == self.Status.REFUNDED and not self.refund_of_id:
+            raise ValidationError({"refund_of": "Choose the original paid payment being refunded."})
+        if self.refund_of_id and self.booking_id and self.refund_of.booking_id != self.booking_id:
+            raise ValidationError({"refund_of": "A refund must belong to the same booking as the original payment."})
+
+    def save(self, *args, **kwargs):
+        if self.status in {self.Status.PAID, self.Status.REFUNDED} and not self.payment_date:
+            self.payment_date = timezone.now()
+        super().save(*args, **kwargs)
+
+
+class NotificationLog(models.Model):
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name="notifications")
+    event = models.CharField(max_length=32)
+    event_key = models.CharField(max_length=80)
+    recipient = models.EmailField()
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("booking", "event", "event_key"), name="unique_booking_notification_event")]
+
+    def __str__(self):
+        return f"{self.event} for {self.booking}"
 
 
 class Delivery(models.Model):

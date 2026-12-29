@@ -1,65 +1,86 @@
 # Seenu Transports – Cargo and Logistics Management System
 
-A beginner-friendly Django and SQLite project for customer parcel bookings, staff shipment updates and delivery records.
+Django and SQLite coursework project for public service information, customer cargo bookings, shipment operations, payment records, invoices and parcel tracking.
 
 ## Requirements
 
 - Python 3.10 or newer
-- Internet access in the browser to load the Bootstrap stylesheet and scripts from jsDelivr
+- Dependencies in `requirements.txt`
+- Internet access for Bootstrap, Chart.js, Leaflet/OpenStreetMap tiles and the optional browser QR camera API
 
-## Run locally
+## Local setup (PowerShell)
 
-1. Open a terminal in this project folder.
-2. Create and activate a virtual environment:
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
 
-   ```powershell
-   python -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   ```
+For local development the application can use its clearly marked development-only secret fallback. For any hosted environment, set a new private `DJANGO_SECRET_KEY`, set `DJANGO_DEBUG=false`, and set `DJANGO_ALLOWED_HOSTS` to the real host names before starting Django. Never commit `.env`.
 
-3. Install Django and create the database:
+Then migrate and create an administrator account:
 
-   ```powershell
-   python -m pip install -r requirements.txt
-   python manage.py migrate
-   ```
+```powershell
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
 
-4. Create an administrator account:
+Open `http://127.0.0.1:8000/`. Staff users need `is_staff` enabled to access `/admin-panel/`; Django administrators use `/admin/`.
 
-   ```powershell
-   python manage.py createsuperuser
-   ```
+## Environment variables
 
-   Use that account to sign in at `/login/` for the staff dashboard, or at `/admin/` for Django's built-in administration page.
+`.env.example` lists supported values:
 
-5. Start the development server:
+- `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`
+- `PUBLIC_BASE_URL` for absolute tracking links in QR codes and emails
+- `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`
+- `DJANGO_CSRF_TRUSTED_ORIGINS`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SECURE_SSL_REDIRECT`
 
-   ```powershell
-   python manage.py runserver
-   ```
+When no SMTP `EMAIL_HOST` is configured, Django uses the console email backend. Messages are printed to the server terminal. SMTP credentials are never stored in source code.
 
-   Visit `http://127.0.0.1:8000/`.
+## Main workflows
 
-## Main workflow
+1. A customer registers, signs in and submits shipment details. The customer can only view their own bookings.
+2. Staff review a pending request and confirm or reject it. Confirmation creates a unique tracking ID and invoice number, a shipment and delivery record, a tracking QR image, a status history entry and a notification email.
+3. Staff update shipment status, customer-visible location/note, internal notes and optional coordinates. Status changes create history rows and send notifications once per transition.
+4. Customers can view status history, download their QR code and invoice, and track by ID or camera-scanned QR. Public tracking does not show pickup/delivery addresses or staff-only notes.
+5. Staff set shipping and additional charges in Django admin and record verified offline payments at `/admin-panel/payments/`. Revenue counts paid records minus recorded refunds. A refund must reference an original payment.
+6. The staff dashboard shows filtered operational counts, paid revenue, monthly booking/revenue charts, shipment-status distribution, bookings and recent updates.
 
-- Customers register, sign in, submit a parcel booking, and see only their own records.
-- Staff users are Django users with `is_staff` enabled. They review `/admin-panel/bookings/` and confirm or reject pending bookings.
-- Confirming a booking creates a unique tracking ID, shipment record and delivery record.
-- Staff update parcel progress in Shipments and record final recipient details in Deliveries. Customers can look up a confirmed tracking ID at `/track/`.
-- Reports show current totals and booking records.
+QR images are stored under Django media storage. PDFs are generated on request and streamed only after checking customer ownership or staff permission. Leaflet maps display staff-entered coordinates for signed-in booking owners and staff. Location data is manual; the project does not claim live GPS tracking.
 
-## Project structure
+## Permissions and privacy
 
-- `config/`: Django settings and root URLs
-- `logistics/`: models, forms, views, app URLs and admin configuration
-- `templates/`: public, customer and staff pages
-- `static/`: CSS and small JavaScript helper
-- `db.sqlite3`: created after running migrations
+- Customer booking pages and invoice/QR downloads require login and enforce booking ownership.
+- Staff operations and payment screens require a staff account.
+- Public tracking shows only tracking ID, status, safe public location, customer-visible status remarks and public history.
+- All form writes use POST and Django CSRF tokens. No card number, CVV or banking password is collected.
+- QR generation is an internal image output; there is no untrusted image upload form.
+
+## Project layout
+
+- `config/`: settings, root URLs, media configuration and environment loading
+- `logistics/`: models, forms, business services, page views, admin and tests
+- `templates/`: public, customer, operations, email and error templates
+- `static/`: site styling, map and QR camera scripts
+- `media/`: generated QR images (ignored by Git)
 
 ## Checks
 
-Run `python manage.py check` to check Django configuration. Run `python manage.py test` for the automated workflow and permission tests.
+```powershell
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test
+python -m pip check
+```
 
-## Notes before deployment
+## Configuration still needed for deployment
 
-The included secret key and `DEBUG=True` are for local coursework development. Use a private environment variable for the secret key, set `DEBUG=False`, and configure `ALLOWED_HOSTS` before hosting the site.
+- Production domain, secret key, HTTPS and SMTP credentials must be supplied by the operator.
+- Online payment gateway processing is intentionally not included. Staff must verify an offline payment before recording it as paid.
+- GPS hardware/provider is not configured. Coordinates are manual staff updates.
+- Company-approved branch locations, coverage areas, contact details and images must come from the company before publishing.
+- Chart.js, Bootstrap, Leaflet and map tiles are loaded from public CDNs; production can self-host them if required by the deployment policy.
+- The dependency audit currently flags Pillow 13.0.0 (CVE-2026-137940); the advisory lists 13.1.0 as fixed, but neither the configured package index nor the queried PyPI index offered 13.1.0 during this work. This app does not accept uploaded images or call Pillow ImageMath, which is the affected path. Re-run `pip-audit` and upgrade Pillow once the fixed release is available from the deployment package index.

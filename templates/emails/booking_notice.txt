@@ -1,0 +1,10 @@
+Hello {{ customer_name }},
+
+{{ heading }}
+
+{{ message }}
+Booking: #{{ booking.pk }}
+{% if booking.tracking_id %}Tracking ID: {{ booking.tracking_id }}
+Track shipment: {{ tracking_url }}{% endif %}
+
+Seenu Transports
