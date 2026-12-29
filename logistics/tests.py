@@ -256,6 +256,13 @@ class ParcelWorkflowTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertFalse(Payment.objects.filter(booking=booking).exists())
 
+    def test_confirmed_booking_with_zero_charge_explains_payment_is_waiting_for_charge(self):
+        booking = self.confirm(self.create_booking())
+        self.client.force_login(self.customer)
+        response = self.client.get(reverse("booking_detail", args=[booking.pk]))
+        self.assertContains(response, "Payment is pending the shipping charge.")
+        self.assertNotContains(response, "Request payment")
+
     def test_customer_search_is_scoped_and_admin_search_finds_customer_email(self):
         own = self.create_booking()
         other = Booking.objects.create(customer=self.other_customer, sender_name="Other Sender", sender_mobile="9876543211", receiver_name="Friend", receiver_mobile="9876543212", pickup_address="Other private address", delivery_address="Other destination", parcel_type="Crate", parcel_weight="4.00")
