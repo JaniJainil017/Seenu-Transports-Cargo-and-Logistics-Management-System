@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Booking, CustomerProfile, Delivery, NotificationLog, Payment, QuoteRequest, Shipment, ShipmentStatusHistory
+from .models import Booking, CustomerProfile, Delivery, NotificationLog, Payment, QuoteRequest, Shipment, ShipmentStatusHistory, ShippingRate
 
 
 @admin.register(CustomerProfile)
@@ -10,7 +10,7 @@ class CustomerProfileAdmin(admin.ModelAdmin):
 
 @admin.register(Booking)
 class BookingAdmin(admin.ModelAdmin):
-    list_display = ("id", "tracking_id", "customer", "sender_name", "receiver_name", "status", "shipping_charge", "additional_service_charge", "created_at")
+    list_display = ("id", "tracking_id", "customer", "sender_name", "receiver_name", "status", "distance_km", "shipping_charge", "additional_service_charge", "created_at")
     list_editable = ("shipping_charge", "additional_service_charge")
     list_filter = ("status", "booking_date")
     search_fields = ("tracking_id", "sender_name", "receiver_name", "customer__username")
@@ -55,6 +55,17 @@ class ShipmentStatusHistoryAdmin(admin.ModelAdmin):
 
 admin.site.register(Delivery)
 admin.site.register(QuoteRequest)
+
+
+@admin.register(ShippingRate)
+class ShippingRateAdmin(admin.ModelAdmin):
+    list_display = ("per_km_rate", "per_kg_rate", "updated_at")
+
+    def has_add_permission(self, request):
+        return not ShippingRate.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(NotificationLog)

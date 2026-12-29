@@ -62,6 +62,10 @@ class Booking(models.Model):
     delivery_address = models.TextField()
     parcel_type = models.CharField(max_length=80)
     parcel_weight = models.DecimalField(max_digits=7, decimal_places=2, validators=[MinValueValidator(0.01)])
+    distance_km = models.DecimalField(max_digits=9, decimal_places=2, null=True, blank=True)
+    distance_charge = models.DecimalField(max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)])
+    weight_charge = models.DecimalField(max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)])
+    parcel_type_charge = models.DecimalField(max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)])
     shipping_charge = models.DecimalField(max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)])
     additional_service_charge = models.DecimalField(max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)])
     booking_date = models.DateField(default=timezone.localdate)
@@ -91,6 +95,28 @@ class Booking(models.Model):
     @property
     def total_charge(self):
         return self.shipping_charge + self.additional_service_charge
+
+
+class ShippingRate(models.Model):
+    per_km_rate = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal("1.51"), validators=[MinValueValidator(0)])
+    per_kg_rate = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal("20.00"), validators=[MinValueValidator(0)])
+    parcel_type_rates = models.JSONField(default=dict, blank=True, help_text="Optional extra fee by parcel type, for example {\"Electronics\": 50}.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        return None
+
+    @classmethod
+    def current(cls):
+        rate, _ = cls.objects.get_or_create(pk=1)
+        return rate
+
+    def __str__(self):
+        return "Shipping pricing rules"
 
 
 class Shipment(models.Model):

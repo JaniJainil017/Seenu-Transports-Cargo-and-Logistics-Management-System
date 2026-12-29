@@ -6,7 +6,8 @@ from django.core import mail
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from .forms import PaymentForm, ShipmentForm
-from .models import Booking, CustomerProfile, Delivery, NotificationLog, Payment, QuoteRequest, Shipment, ShipmentStatusHistory
+from .models import Booking, CustomerProfile, Delivery, NotificationLog, Payment, QuoteRequest, Shipment, ShipmentStatusHistory, ShippingRate
+from .pricing import price_booking
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
@@ -274,6 +275,18 @@ class ParcelWorkflowTests(TestCase):
         response = self.client.get(reverse("booking_detail", args=[booking.pk]))
         self.assertContains(response, "Payment is pending the shipping charge.")
         self.assertNotContains(response, "Request payment")
+
+    def test_configurable_distance_weight_and_parcel_type_rates_calculate_total(self):
+        booking = self.create_booking()
+        rate = ShippingRate.current()
+        rate.parcel_type_rates = {"Box": "25.00"}
+        rate.save()
+        price_booking(booking, Decimal("265.00"))
+        booking.refresh_from_db()
+        self.assertEqual(booking.distance_charge, Decimal("400.15"))
+        self.assertEqual(booking.weight_charge, Decimal("100.00"))
+        self.assertEqual(booking.parcel_type_charge, Decimal("25.00"))
+        self.assertEqual(booking.shipping_charge, Decimal("525.15"))
 
     def test_customer_search_is_scoped_and_admin_search_finds_customer_email(self):
         own = self.create_booking()

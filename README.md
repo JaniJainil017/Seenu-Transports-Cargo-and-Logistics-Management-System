@@ -35,6 +35,7 @@ Open `http://127.0.0.1:8000/`. Staff users need `is_staff` enabled to access `/a
 
 - `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`
 - `PUBLIC_BASE_URL` for absolute tracking links in QR codes and emails
+- `GOOGLE_MAPS_API_KEY` to enable Google Routes road-distance lookup and automatic pricing
 - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`
 - `DJANGO_CSRF_TRUSTED_ORIGINS`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SECURE_SSL_REDIRECT`
 
@@ -46,7 +47,7 @@ When no SMTP `EMAIL_HOST` is configured, Django uses the console email backend. 
 2. Staff review a pending request and confirm or reject it. Confirmation creates a unique tracking ID and invoice number, a shipment and delivery record, a tracking QR image, a status history entry and a notification email.
 3. Staff update shipment status, customer-visible location/note, internal notes and optional coordinates. Status changes create history rows and send notifications once per transition.
 4. Customers can view status history, download their QR code and invoice, and track by ID or camera-scanned QR. Public tracking does not show pickup/delivery addresses or staff-only notes.
-5. Staff set shipping and additional charges in Django admin and record verified offline payments at `/admin-panel/payments/`. Revenue counts paid records minus recorded refunds. A refund must reference an original payment.
+5. New bookings can be priced from Google Routes driving distance, parcel weight and optional parcel-type fees. Staff can edit the singleton `ShippingRate` row in Django admin; defaults are ₹1.51/km and ₹20/kg. Without `GOOGLE_MAPS_API_KEY`, booking submission remains available and pricing needs staff review. Staff can also set additional charges and record verified offline payments at `/admin-panel/payments/`.
 6. The staff dashboard shows filtered operational counts, paid revenue, monthly booking/revenue charts, shipment-status distribution, bookings and recent updates.
 
 QR images are stored under Django media storage. PDFs are generated on request and streamed only after checking customer ownership or staff permission. Leaflet maps display staff-entered coordinates for signed-in booking owners and staff. Location data is manual; the project does not claim live GPS tracking.
@@ -79,7 +80,8 @@ python -m pip check
 ## Configuration still needed for deployment
 
 - Production domain, secret key, HTTPS and SMTP credentials must be supplied by the operator.
-- Online payment gateway processing is intentionally not included. Staff must verify an offline payment before recording it as paid.
+- Razorpay online checkout is not connected yet. Razorpay test/live API credentials and checkout/signature-verification flow are required before online payments can be enabled.
+- Google Routes distance calculation requires a Google Maps Platform key with Routes API access and billing enabled. Set `GOOGLE_MAPS_API_KEY` in the private `.env` file; it is never committed.
 - GPS hardware/provider is not configured. Coordinates are manual staff updates.
 - Company-approved branch locations, coverage areas, contact details and images must come from the company before publishing.
 - Chart.js, Bootstrap, Leaflet and map tiles are loaded from public CDNs; production can self-host them if required by the deployment policy.

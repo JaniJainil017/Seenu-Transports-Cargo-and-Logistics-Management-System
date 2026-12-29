@@ -2,6 +2,7 @@ import json
 import logging
 from datetime import date
 from decimal import Decimal
+from django.conf import settings
 
 from django.contrib import messages
 from django.contrib.auth import login
@@ -17,6 +18,7 @@ from django.utils import timezone
 from .forms import BookingForm, DeliveryForm, PaymentForm, PaymentMethodRequestForm, ProfileForm, QuoteRequestForm, RegistrationForm, ShipmentForm
 from .models import Booking, CustomerProfile, Delivery, Payment, QuoteRequest, Shipment, ShipmentStatusHistory
 from .services import create_tracking_qr, make_invoice_pdf, send_booking_notification
+from .pricing import RouteLookupError, calculate_route_km, price_booking
 
 logger = logging.getLogger(__name__)
 
@@ -127,6 +129,13 @@ def create_booking(request):
         booking = form.save(commit=False)
         booking.customer = request.user
         booking.save()
+        if settings.GOOGLE_MAPS_API_KEY:
+            try:
+                price_booking(booking, calculate_route_km(booking.pickup_address, booking.delivery_address))
+            except RouteLookupError as exc:
+                booking.delete()
+                form.add_error(None, str(exc))
+                return render(request, "bookings/form.html", {"form": form})
         send_booking_notification(booking, "submitted", "booking-created", "Booking received", "Booking request received", "Your shipment details were submitted and are waiting for staff review.")
         messages.success(request, "Booking submitted. An administrator will review it shortly.")
         return redirect("booking_detail", pk=booking.pk)
