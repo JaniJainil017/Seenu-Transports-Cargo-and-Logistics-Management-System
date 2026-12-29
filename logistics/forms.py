@@ -85,8 +85,10 @@ class PaymentForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
-        if cleaned.get("method") == Payment.Method.ONLINE and cleaned.get("status") == Payment.Status.PAID:
-            self.add_error("status", "Online payments cannot be marked paid without a configured payment gateway confirmation.")
+        if cleaned.get("method") in {Payment.Method.ONLINE, Payment.Method.CREDIT_CARD, Payment.Method.DEBIT_CARD} and cleaned.get("status") == Payment.Status.PAID:
+            self.add_error("status", "Card and online payments cannot be marked paid without verified gateway confirmation.")
+        if cleaned.get("method") in {Payment.Method.UPI, Payment.Method.BANK_TRANSFER} and cleaned.get("status") == Payment.Status.PAID and not cleaned.get("transaction_reference"):
+            self.add_error("transaction_reference", "Enter the verified UPI/bank transaction reference before marking this paid.")
         if self.booking and cleaned.get("status") == Payment.Status.REFUNDED:
             refund_of = cleaned.get("refund_of")
             if not refund_of:
@@ -104,6 +106,14 @@ class PaymentForm(forms.ModelForm):
             if cleaned.get("amount") and cleaned["amount"] > remaining:
                 self.add_error("amount", "Payment amount cannot exceed the remaining booking charge.")
         return cleaned
+
+
+class PaymentMethodRequestForm(forms.Form):
+    method = forms.ChoiceField(choices=((Payment.Method.UPI, "UPI / Google Pay"), (Payment.Method.BANK_TRANSFER, "Bank transfer"), (Payment.Method.CREDIT_CARD, "Credit card"), (Payment.Method.DEBIT_CARD, "Debit card"), (Payment.Method.CASH, "Cash")), label="Payment option")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["method"].widget.attrs["class"] = "form-select"
 
 
 class DeliveryForm(forms.ModelForm):

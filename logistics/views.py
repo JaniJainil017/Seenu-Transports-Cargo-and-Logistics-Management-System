@@ -14,7 +14,7 @@ from django.db.models.functions import TruncMonth
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from .forms import BookingForm, DeliveryForm, PaymentForm, ProfileForm, QuoteRequestForm, RegistrationForm, ShipmentForm
+from .forms import BookingForm, DeliveryForm, PaymentForm, PaymentMethodRequestForm, ProfileForm, QuoteRequestForm, RegistrationForm, ShipmentForm
 from .models import Booking, CustomerProfile, Delivery, Payment, QuoteRequest, Shipment, ShipmentStatusHistory
 from .services import create_tracking_qr, make_invoice_pdf, send_booking_notification
 
@@ -187,7 +187,43 @@ def booking_detail(request, pk):
     history = [{"new_status": "Booking Created", "created_at": booking.created_at, "updated_by": None, "remarks": "Shipment details submitted."}]
     if hasattr(booking, "shipment"):
         history.extend(booking.shipment.history.all())
-    return render(request, "bookings/detail.html", {"booking": booking, "history": history})
+    payments = list(booking.payments.all())
+    paid = sum((payment.amount for payment in payments if payment.status == Payment.Status.PAID), Decimal("0.00"))
+    refunded = sum((payment.amount for payment in payments if payment.status == Payment.Status.REFUNDED), Decimal("0.00"))
+    amount_due = max(booking.total_charge - paid + refunded, Decimal("0.00"))
+    return render(request, "bookings/detail.html", {"booking": booking, "history": history, "amount_due": amount_due, "payment_method_form": PaymentMethodRequestForm()})
+
+
+@login_required
+def request_payment_method(request, pk):
+    if request.method != "POST":
+        return redirect("booking_detail", pk=pk)
+    booking = get_object_or_404(Booking.objects.prefetch_related("payments"), pk=pk)
+    if not request.user.is_staff and booking.customer_id != request.user.id:
+        raise PermissionDenied
+    if booking.status != Booking.Status.CONFIRMED or booking.total_charge <= 0:
+        messages.error(request, "A payment option is available after staff confirms the booking and sets its charges.")
+        return redirect("booking_detail", pk=booking.pk)
+    form = PaymentMethodRequestForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Choose a valid payment option.")
+        return redirect("booking_detail", pk=booking.pk)
+    payments = list(booking.payments.all())
+    paid = sum((payment.amount for payment in payments if payment.status == Payment.Status.PAID), Decimal("0.00"))
+    refunded = sum((payment.amount for payment in payments if payment.status == Payment.Status.REFUNDED), Decimal("0.00"))
+    amount_due = max(booking.total_charge - paid + refunded, Decimal("0.00"))
+    if amount_due <= 0:
+        messages.info(request, "This booking has no remaining balance.")
+        return redirect("booking_detail", pk=booking.pk)
+    pending = next((payment for payment in payments if payment.status == Payment.Status.PENDING), None)
+    if pending:
+        pending.amount = amount_due
+        pending.method = form.cleaned_data["method"]
+        pending.save(update_fields=["amount", "method"])
+    else:
+        Payment.objects.create(booking=booking, amount=amount_due, method=form.cleaned_data["method"], status=Payment.Status.PENDING)
+    messages.info(request, "Payment option saved as pending. No money was collected; an online gateway is not connected yet.")
+    return redirect("booking_detail", pk=booking.pk)
 
 
 @login_required
@@ -440,14 +476,16 @@ def reports(request):
 
 @admin_required
 def manage_payments(request):
+    payment_id = request.POST.get("payment_id") or request.GET.get("payment_id")
+    selected_payment = get_object_or_404(Payment, pk=payment_id) if payment_id else None
     booking_id = request.POST.get("booking_id") or request.GET.get("booking_id")
-    booking = get_object_or_404(Booking, pk=booking_id) if booking_id else None
-    form = PaymentForm(request.POST or None, booking=booking)
+    booking = selected_payment.booking if selected_payment else (get_object_or_404(Booking, pk=booking_id) if booking_id else None)
+    form = PaymentForm(request.POST or None, instance=selected_payment, booking=booking)
     if request.method == "POST" and booking and form.is_valid():
         payment = form.save(commit=False)
         payment.booking = booking
         payment.recorded_by = request.user
         payment.save()
-        messages.success(request, f"Payment {payment.payment_reference} recorded.")
+        messages.success(request, f"Payment {payment.payment_reference} updated.")
         return redirect("manage_payments")
-    return render(request, "admin/payments.html", {"form": form, "selected_booking": booking, "payments": Payment.objects.select_related("booking", "recorded_by")[:100], "bookings": Booking.objects.exclude(status=Booking.Status.PENDING)[:100]})
+    return render(request, "admin/payments.html", {"form": form, "selected_booking": booking, "selected_payment": selected_payment, "payments": Payment.objects.select_related("booking", "recorded_by")[:100], "bookings": Booking.objects.exclude(status=Booking.Status.PENDING)[:100]})

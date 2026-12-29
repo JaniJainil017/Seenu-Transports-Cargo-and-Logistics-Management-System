@@ -15,6 +15,7 @@ urlpatterns = [
     path("logout/", auth_views.LogoutView.as_view(), name="logout"), path("dashboard/", views.dashboard, name="dashboard"),
     path("bookings/new/", views.create_booking, name="create_booking"), path("bookings/", views.booking_list, name="booking_list"),
     path("bookings/<int:pk>/", views.booking_detail, name="booking_detail"),
+    path("bookings/<int:pk>/payment-method/", views.request_payment_method, name="request_payment_method"),
     path("bookings/<int:pk>/qr/", views.download_qr, name="download_qr"),
     path("bookings/<int:pk>/invoice/", views.download_invoice, name="download_invoice"),
     path("track/", views.track, name="track"),

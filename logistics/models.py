@@ -152,7 +152,9 @@ class Payment(models.Model):
     class Method(models.TextChoices):
         CASH = "Cash", "Cash"
         BANK_TRANSFER = "Bank Transfer", "Bank Transfer"
-        UPI = "UPI", "UPI"
+        UPI = "UPI", "UPI / Google Pay"
+        CREDIT_CARD = "Credit card", "Credit card"
+        DEBIT_CARD = "Debit card", "Debit card"
         ONLINE = "Online", "Online"
 
     booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name="payments")
@@ -174,8 +176,10 @@ class Payment(models.Model):
 
     def clean(self):
         from django.core.exceptions import ValidationError
-        if self.method == self.Method.ONLINE and self.status == self.Status.PAID:
-            raise ValidationError({"status": "Online payments require verified gateway confirmation."})
+        if self.method in {self.Method.ONLINE, self.Method.CREDIT_CARD, self.Method.DEBIT_CARD} and self.status == self.Status.PAID:
+            raise ValidationError({"status": "Card and online payments require verified gateway confirmation."})
+        if self.method in {self.Method.UPI, self.Method.BANK_TRANSFER} and self.status == self.Status.PAID and not self.transaction_reference:
+            raise ValidationError({"transaction_reference": "Enter the verified UPI/bank transaction reference before marking this paid."})
         if self.status == self.Status.REFUNDED and not self.refund_of_id:
             raise ValidationError({"refund_of": "Choose the original paid payment being refunded."})
         if self.refund_of_id and self.booking_id and self.refund_of.booking_id != self.booking_id:

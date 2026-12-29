@@ -224,6 +224,38 @@ class ParcelWorkflowTests(TestCase):
         invoice = self.client.get(reverse("download_invoice", args=[booking.pk]))
         self.assertEqual(invoice.status_code, 200)
 
+    def test_customer_can_request_payment_option_and_staff_can_verify_upi(self):
+        booking = self.confirm(self.create_booking())
+        booking.shipping_charge = Decimal("500.00")
+        booking.save(update_fields=["shipping_charge"])
+        self.client.force_login(self.customer)
+        detail = self.client.get(reverse("booking_detail", args=[booking.pk]))
+        self.assertContains(detail, "UPI / Google Pay")
+        response = self.client.post(reverse("request_payment_method", args=[booking.pk]), {"method": Payment.Method.UPI})
+        self.assertRedirects(response, reverse("booking_detail", args=[booking.pk]))
+        payment = Payment.objects.get(booking=booking)
+        self.assertEqual(payment.amount, Decimal("500.00"))
+        self.assertEqual(payment.status, Payment.Status.PENDING)
+        self.assertEqual(payment.method, Payment.Method.UPI)
+        self.client.post(reverse("request_payment_method", args=[booking.pk]), {"method": Payment.Method.BANK_TRANSFER})
+        self.assertEqual(Payment.objects.filter(booking=booking).count(), 1)
+        payment.refresh_from_db()
+        self.assertEqual(payment.method, Payment.Method.BANK_TRANSFER)
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get(reverse("manage_payments"), {"payment_id": payment.pk}), "Review payment")
+        response = self.client.post(reverse("manage_payments"), {"payment_id": payment.pk, "booking_id": booking.pk, "amount": "500.00", "method": Payment.Method.BANK_TRANSFER, "status": Payment.Status.PAID, "transaction_reference": "bank-verified", "refund_of": ""})
+        self.assertRedirects(response, reverse("manage_payments"))
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, Payment.Status.PAID)
+        self.assertEqual(payment.transaction_reference, "bank-verified")
+
+    def test_customer_cannot_request_payment_for_another_customer_booking(self):
+        booking = self.confirm(Booking.objects.create(customer=self.other_customer, sender_name="Amit", sender_mobile="9876543211", receiver_name="Friend", receiver_mobile="9876543212", pickup_address="Surat", delivery_address="Vadodara", parcel_type="Parcel", parcel_weight="1.00"))
+        self.client.force_login(self.customer)
+        response = self.client.post(reverse("request_payment_method", args=[booking.pk]), {"method": Payment.Method.UPI})
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Payment.objects.filter(booking=booking).exists())
+
     def test_customer_search_is_scoped_and_admin_search_finds_customer_email(self):
         own = self.create_booking()
         other = Booking.objects.create(customer=self.other_customer, sender_name="Other Sender", sender_mobile="9876543211", receiver_name="Friend", receiver_mobile="9876543212", pickup_address="Other private address", delivery_address="Other destination", parcel_type="Crate", parcel_weight="4.00")
