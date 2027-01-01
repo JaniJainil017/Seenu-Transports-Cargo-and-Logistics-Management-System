@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Backup &amp; Restore | Admin Panel{% endblock %}
+{% block content %}
+<div class="container dashboard-layout">
+  {% include 'admin/_sidebar.html' with active='backups' %}
+  <section class="dashboard-main">
+    <p class="eyebrow">DATABASE SAFETY</p>
+    <h1>SQLite Backup &amp; Restore</h1>
+    <p class="text-muted">Create instant SQLite backups and safely restore them after integrity verification. A safety snapshot is always saved automatically before restoring.</p>
+
+    <form method="post" class="mb-4">{% csrf_token %}
+      <input type="hidden" name="action" value="create_backup">
+      <button class="btn btn-accent" type="submit">Create New Backup Now</button>
+    </form>
+
+    <div class="table-card">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Backup File</th><th>Size</th><th>Modified</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for b in backups %}
+              <tr>
+                <td><code>{{ b.name }}</code></td>
+                <td>{{ b.size_kb }} KB</td>
+                <td>{{ b.modified|date:'d M Y, H:i:s' }}</td>
+                <td class="d-flex gap-2">
+                  <a class="btn btn-sm btn-outline-primary" href="?download={{ b.name }}">Download</a>
+                  <form method="post" onsubmit="return confirm('Restore database from {{ b.name }}? A safety backup of the current database will be created first.');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="restore_backup">
+                    <input type="hidden" name="filename" value="{{ b.name }}">
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Restore</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No backup files yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

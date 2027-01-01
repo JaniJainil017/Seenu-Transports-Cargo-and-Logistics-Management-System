@@ -1,0 +1,13 @@
+<aside class="side-nav">
+  <p class="eyebrow">CUSTOMER PANEL</p>
+  <h5>{{ user.customer_profile.full_name|default:user.username }}</h5>
+  <a class="{% if active == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-grid"></i>Overview</a>
+  <a class="{% if active == 'new_booking' %}active{% endif %}" href="{% url 'create_booking' %}"><i class="bi bi-plus-circle"></i>Book a Parcel</a>
+  <a class="{% if active == 'bookings' %}active{% endif %}" href="{% url 'booking_list' %}"><i class="bi bi-box-seam"></i>Booking History</a>
+  <a class="{% if active == 'shipments' %}active{% endif %}" href="{% url 'customer_shipments' %}"><i class="bi bi-truck"></i>Shipment History</a>
+  <a class="{% if active == 'track' %}active{% endif %}" href="{% url 'track' %}"><i class="bi bi-geo-alt"></i>Track Parcel</a>
+  <a class="{% if active == 'feedback' %}active{% endif %}" href="{% url 'feedback' %}"><i class="bi bi-star"></i>Feedback &amp; Reviews</a>
+  <a class="{% if active == 'support' %}active{% endif %}" href="{% url 'support' %}"><i class="bi bi-headset"></i>Support &amp; Complaints</a>
+  <a class="{% if active == 'profile' %}active{% endif %}" href="{% url 'profile' %}"><i class="bi bi-person"></i>My Profile</a>
+  <a class="{% if active == 'password' %}active{% endif %}" href="{% url 'password_change' %}"><i class="bi bi-shield-lock"></i>Change Password</a>
+</aside>

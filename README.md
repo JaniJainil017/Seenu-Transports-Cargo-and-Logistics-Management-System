@@ -36,6 +36,7 @@ Open `http://127.0.0.1:8000/`. Staff users need `is_staff` enabled to access `/a
 - `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`
 - `PUBLIC_BASE_URL` for absolute tracking links in QR codes and emails
 - `GOOGLE_MAPS_API_KEY` to enable Google Routes road-distance lookup and automatic pricing
+- `UPI_VPA` and `UPI_PAYEE_NAME` for the manual UPI QR payment page
 - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`
 - `DJANGO_CSRF_TRUSTED_ORIGINS`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SECURE_SSL_REDIRECT`
 
@@ -44,10 +45,12 @@ When no SMTP `EMAIL_HOST` is configured, Django uses the console email backend. 
 ## Main workflows
 
 1. A customer registers, signs in and submits shipment details. The customer can only view their own bookings.
-2. Staff review a pending request and confirm or reject it. Confirmation creates a unique tracking ID and invoice number, a shipment and delivery record, a tracking QR image, a status history entry and a notification email.
+2. The booking form uses admin-maintained city routes. Fixed route charge and route distance come from the city pair; a weight slab and optional parcel-type fee are added. Google Maps is not required for pricing.
+3. UPI requests wait for manual admin verification; COD confirms the booking immediately and remains pending until staff collects the cash.
+4. Admins can assign pickup staff. Staff shipment lists show only bookings assigned to the signed-in staff member. Confirmation creates tracking ID and invoice number, shipment and delivery records, tracking QR, status history and notification email.
 3. Staff update shipment status, customer-visible location/note, internal notes and optional coordinates. Status changes create history rows and send notifications once per transition.
 4. Customers can view status history, download their QR code and invoice, and track by ID or camera-scanned QR. Public tracking does not show pickup/delivery addresses or staff-only notes.
-5. New bookings can be priced from Google Routes driving distance, parcel weight and optional parcel-type fees. Staff can edit the singleton `ShippingRate` row in Django admin; defaults are ₹1.51/km and ₹20/kg. Without `GOOGLE_MAPS_API_KEY`, booking submission remains available and pricing needs staff review. Staff can also set additional charges and record verified offline payments at `/admin-panel/payments/`.
+5. Initial fixed routes: Ahmedabad to Surat (265 km, INR 400), Ahmedabad to Vadodara (110 km, INR 250), Ahmedabad to Rajkot (215 km, INR 350). Weight slabs: 0-1 kg INR 0, 1-5 kg INR 50, 5-10 kg INR 100, 10-20 kg INR 200 and 20-50 kg INR 400. Admins manage cities, routes and weight slabs in Django admin. Unconfigured city pairs stay unpriced for review.
 6. The staff dashboard shows filtered operational counts, paid revenue, monthly booking/revenue charts, shipment-status distribution, bookings and recent updates.
 
 QR images are stored under Django media storage. PDFs are generated on request and streamed only after checking customer ownership or staff permission. Leaflet maps display staff-entered coordinates for signed-in booking owners and staff. Location data is manual; the project does not claim live GPS tracking.
@@ -80,8 +83,8 @@ python -m pip check
 ## Configuration still needed for deployment
 
 - Production domain, secret key, HTTPS and SMTP credentials must be supplied by the operator.
-- Razorpay online checkout is not connected yet. Razorpay test/live API credentials and checkout/signature-verification flow are required before online payments can be enabled.
-- Google Routes distance calculation requires a Google Maps Platform key with Routes API access and billing enabled. Set `GOOGLE_MAPS_API_KEY` in the private `.env` file; it is never committed.
+- Manual UPI QR payment requires the company UPI VPA in the private `.env`; admins verify submitted transaction IDs manually.
+- Google Routes credentials are optional; the booking price uses configured city routes and weight slabs instead.
 - GPS hardware/provider is not configured. Coordinates are manual staff updates.
 - Company-approved branch locations, coverage areas, contact details and images must come from the company before publishing.
 - Chart.js, Bootstrap, Leaflet and map tiles are loaded from public CDNs; production can self-host them if required by the deployment policy.

@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% block title %}Payment | Seenu Transports{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <a class="text-white-50 small d-inline-block mb-2" href="{% url 'booking_detail' booking.pk %}"><i class="bi bi-arrow-left me-1"></i>Back to booking</a>
+    <p class="eyebrow">Secure Payment</p>
+    <h1>Pay for Booking #{{ booking.pk }}</h1>
+    <p class="lead-sub">Pay securely with Razorpay, manual UPI QR, or Cash on Delivery.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+
+  {% if razorpay_error %}
+    <div class="alert alert-warning mt-3">{{ razorpay_error }}</div>
+  {% endif %}
+
+  <div class="payment-layout mt-4">
+    <div class="payment-methods">
+      {% if pending_upi %}
+        <div class="payment-panel">
+          <h2 class="h4">UPI verification pending</h2>
+          <p class="mb-0">Transaction <strong>{{ pending_upi.upi_transaction_id }}</strong> is waiting for an administrator to verify it.</p>
+        </div>
+      {% elif razorpay_order %}
+        <div class="payment-panel payment-panel-selected">
+          <div class="payment-panel-title">
+            <span class="payment-radio-mark">✓</span>
+            <div><span class="eyebrow">RAZORPAY CHECKOUT</span><h2 class="h4 mb-0">Complete online payment</h2></div>
+          </div>
+          <p class="text-muted mt-3">Order ID: <code>{{ razorpay_order.id }}</code> · Amount: <strong>INR {{ booking.total_charge|floatformat:2 }}</strong></p>
+          <p class="small text-muted">Supports UPI, Google Pay, PhonePe, Paytm, Debit/Credit Cards &amp; Net Banking.</p>
+          <button type="button" id="rzp-pay-btn" class="btn btn-accent btn-lg w-100 mt-2">Pay INR {{ booking.total_charge|floatformat:2 }} with Razorpay</button>
+          <div id="rzp-message" class="mt-3"></div>
+          <a class="btn btn-link btn-sm mt-2 px-0" href="{% url 'payment_page' booking.pk %}">Choose a different payment method</a>
+        </div>
+      {% elif show_upi %}
+        <div class="payment-panel payment-panel-selected">
+          <div class="payment-panel-title"><span class="payment-radio-mark">✓</span><div><span class="eyebrow">MANUAL UPI PAYMENT</span><h2 class="h4 mb-0">Scan and pay</h2></div></div>
+          {% if upi_qr_data_uri %}
+            <p class="text-muted mt-3">Pay with any UPI app: scan using Google Pay, PhonePe or Paytm. Pay exactly <strong>INR {{ booking.total_charge|floatformat:2 }}</strong>.</p>
+            <div class="upi-qr-wrap"><img class="upi-qr" src="{{ upi_qr_data_uri }}" alt="UPI payment QR for booking {{ booking.pk }}"></div>
+            <p class="text-center mb-1"><strong>{{ upi_vpa }}</strong></p>
+            <p class="text-center text-muted small">Payee: {{ upi_payee_name }}</p>
+            <form id="upi-submit-form" method="post" class="upi-transaction-form" data-loading>
+              {% csrf_token %}
+              <input type="hidden" name="action" value="submit_upi">
+              <label class="form-label" for="{{ upi_form.upi_transaction_id.id_for_label }}">UPI transaction ID</label>
+              {{ upi_form.upi_transaction_id }}
+              {% if upi_form.upi_transaction_id.errors %}<div class="field-error">{{ upi_form.upi_transaction_id.errors|striptags }}</div>{% endif %}
+              <div class="form-text">Admin will verify the transaction in the UPI account before confirming your booking.</div>
+              <button class="btn btn-accent w-100 mt-3" type="submit">Submit transaction for verification</button>
+            </form>
+          {% else %}
+            <p class="alert alert-warning mt-3">UPI ID is not configured yet. Ask the administrator to add <code>UPI_VPA</code> to the private .env file.</p>
+            <form method="post">{% csrf_token %}<button class="btn btn-outline-primary" type="submit" name="method" value="Cash on Delivery">Choose Cash on Delivery instead</button></form>
+          {% endif %}
+        </div>
+      {% else %}
+        <form id="payment-choice-form" method="post" data-loading>
+          {% csrf_token %}
+          <h2 class="h4 mb-3">Select payment method</h2>
+          <label class="payment-method-option">
+            <input type="radio" name="method" value="Razorpay" {% if razorpay_enabled %}checked{% endif %}>
+            <span class="payment-method-copy">
+              <strong>Razorpay Online Payment {% if razorpay_enabled %}<span class="badge bg-success ms-1">Ready</span>{% else %}<span class="badge bg-secondary ms-1">Configure Keys</span>{% endif %}</strong>
+              <small>UPI, Google Pay, PhonePe, Paytm, Debit/Credit Card &amp; Net Banking (server-verified).</small>
+            </span>
+            <span class="payment-method-check">✓</span>
+          </label>
+          <label class="payment-method-option">
+            <input type="radio" name="method" value="UPI">
+            <span class="payment-method-copy">
+              <strong>Manual UPI QR Payment</strong>
+              <small>Scan QR with Google Pay, PhonePe or Paytm and submit transaction ID for admin verification.</small>
+            </span>
+            <span class="payment-method-check">✓</span>
+          </label>
+          <label class="payment-method-option">
+            <input type="radio" name="method" value="Cash on Delivery" {% if not razorpay_enabled %}checked{% endif %}>
+            <span class="payment-method-copy">
+              <strong>Cash on Delivery</strong>
+              <small>Booking confirms immediately; staff collects cash at pickup/delivery.</small>
+            </span>
+            <span class="payment-method-check">✓</span>
+          </label>
+        </form>
+      {% endif %}
+    </div>
+
+    <aside class="payment-summary">
+      <h2 class="h4">Price details</h2>
+      <div class="payment-summary-row"><span>Booking</span><strong>#{{ booking.pk }}</strong></div>
+      <div class="payment-summary-row"><span>Parcel</span><strong>{{ booking.parcel_type }} · {{ booking.parcel_weight }} kg</strong></div>
+      {% if booking.distance_km %}<div class="payment-summary-row"><span>Route distance</span><strong>{{ booking.distance_km }} km</strong></div>{% endif %}
+      {% if booking.base_charge > 0 %}<div class="payment-summary-row"><span>Base charge</span><strong>INR {{ booking.base_charge|floatformat:2 }}</strong></div>{% endif %}
+      <div class="payment-summary-row"><span>Route / distance charge</span><strong>INR {{ booking.distance_charge|floatformat:2 }}</strong></div>
+      <div class="payment-summary-row"><span>Weight extra charge</span><strong>INR {{ booking.weight_charge|floatformat:2 }}</strong></div>
+      {% if booking.parcel_type_charge %}<div class="payment-summary-row"><span>Parcel type charge</span><strong>INR {{ booking.parcel_type_charge|floatformat:2 }}</strong></div>{% endif %}
+      {% if booking.additional_service_charge %}<div class="payment-summary-row"><span>Additional services</span><strong>INR {{ booking.additional_service_charge|floatformat:2 }}</strong></div>{% endif %}
+      {% if booking.gst_amount > 0 %}<div class="payment-summary-row"><span>GST ({{ booking.gst_percent|floatformat:2 }}%)</span><strong>INR {{ booking.gst_amount|floatformat:2 }}</strong></div>{% endif %}
+      <div class="payment-total-row"><span>Total amount</span><strong>INR {{ booking.total_charge|floatformat:2 }}</strong></div>
+      {% if not show_upi and not pending_upi and not razorpay_order %}
+        <button type="submit" form="payment-choice-form" class="btn btn-accent w-100 mt-4">Proceed to Pay</button>
+      {% endif %}
+      <p class="small text-muted mt-3 mb-0">All amounts are validated on the Django backend. Secrets are never exposed to the browser.</p>
+    </aside>
+  </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if razorpay_order %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(() => {
+  const payBtn = document.getElementById('rzp-pay-btn');
+  const msgEl = document.getElementById('rzp-message');
+  if (!payBtn || !window.Razorpay) return;
+  const csrf = "{{ csrf_token }}";
+  const options = {
+    key: "{{ razorpay_key_id|escapejs }}",
+    amount: {{ razorpay_order.amount }},
+    currency: "INR",
+    name: "{{ site_settings.company_name|default:'Seenu Transports'|escapejs }}",
+    description: "Booking #{{ booking.pk }}",
+    order_id: "{{ razorpay_order.id|escapejs }}",
+    prefill: {
+      name: "{{ booking.sender_name|escapejs }}",
+      email: "{{ booking.customer.email|escapejs }}",
+      contact: "{{ booking.sender_mobile|escapejs }}"
+    },
+    theme: { color: "#102744" },
+    handler: async function (response) {
+      msgEl.innerHTML = '<div class="alert alert-info">Verifying payment on server…</div>';
+      const fd = new FormData();
+      fd.append('razorpay_order_id', response.razorpay_order_id);
+      fd.append('razorpay_payment_id', response.razorpay_payment_id);
+      fd.append('razorpay_signature', response.razorpay_signature);
+      const r = await fetch("{% url 'razorpay_verify' booking.pk %}", {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrf },
+        body: fd
+      });
+      const data = await r.json();
+      if (data.ok) {
+        window.location.href = data.redirect_url;
+      } else {
+        msgEl.innerHTML = `<div class="alert alert-danger">${data.error || 'Verification failed.'}</div>`;
+      }
+    }
+  };
+  const rzp = new Razorpay(options);
+  rzp.on('payment.failed', async function (response) {
+    const fd = new FormData();
+    fd.append('razorpay_order_id', "{{ razorpay_order.id|escapejs }}");
+    fd.append('reason', response.error && response.error.description ? response.error.description : 'Payment failed');
+    await fetch("{% url 'razorpay_failed' booking.pk %}", {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrf },
+      body: fd
+    });
+    msgEl.innerHTML = '<div class="alert alert-danger">Payment failed. You can retry or select another payment method.</div>';
+  });
+  payBtn.addEventListener('click', () => rzp.open());
+})();
+</script>
+{% endif %}
+{% endblock %}

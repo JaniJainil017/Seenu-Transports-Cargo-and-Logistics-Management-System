@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Staff Management | Admin Panel{% endblock %}
+{% block content %}
+<div class="container dashboard-layout">
+  {% include 'admin/_sidebar.html' with active='staff' %}
+  <section class="dashboard-main">
+    <p class="eyebrow">TEAM</p>
+    <h1>Staff Management</h1>
+    <div class="row g-4 mt-1">
+      <div class="col-lg-5">
+        <div class="form-card">
+          <h2 class="h5 mb-3">Create staff account</h2>
+          <form method="post" data-loading>{% csrf_token %}
+            <input type="hidden" name="action" value="create">
+            {% for field in form %}
+              <div class="mb-2">
+                <label class="form-label">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<div class="field-error">{{ field.errors|striptags }}</div>{% endif %}
+              </div>
+            {% endfor %}
+            <button class="btn btn-accent w-100 mt-2">Create staff user</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="table-card">
+          <div class="card-heading"><h3>Existing staff accounts</h3></div>
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <thead><tr><th>Staff</th><th>Code / Branch</th><th>Assigned</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                {% for s in staff_users %}
+                  <tr>
+                    <td><strong>{{ s.get_full_name|default:s.username }}</strong><br><small class="text-muted">{{ s.username }} · {{ s.email }}</small></td>
+                    <td>{{ s.staff_profile.employee_code|default:'—' }}<br><small class="text-muted">{{ s.staff_profile.branch|default:'No branch' }}</small></td>
+                    <td>{{ s.assigned_count }}</td>
+                    <td><span class="status {% if s.is_active %}status-delivered{% else %}status-cancelled{% endif %}">{% if s.is_active %}Active{% else %}Disabled{% endif %}</span></td>
+                    <td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="user_id" value="{{ s.pk }}"><button class="btn btn-sm btn-outline-secondary">{% if s.is_active %}Disable{% else %}Enable{% endif %}</button></form></td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="5" class="text-center text-muted py-4">No field staff accounts created yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Support &amp; Complaints | Seenu Transports{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <p class="eyebrow">Help Center</p>
+    <h1>Contact Support &amp; Complaints</h1>
+    <p class="lead-sub">Submit a support request or complaint and track responses from our operations team.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="form-card">
+          <h2 class="h5 fw-bold mb-3" style="color:var(--navy)">Open a support ticket</h2>
+          <form method="post" data-loading>{% csrf_token %}
+            <div class="row g-3">
+              {% for field in form %}
+                <div class="{% if field.name == 'subject' or field.name == 'message' %}col-12{% else %}col-md-6{% endif %}">
+                  <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                  {% if field.errors %}<div class="field-error">{{ field.errors|striptags }}</div>{% endif %}
+                </div>
+              {% endfor %}
+            </div>
+            <button class="btn btn-accent mt-3 px-4" type="submit">Submit Ticket</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <h2 class="h5 fw-bold mb-3" style="color:var(--navy)">{% if user.is_authenticated %}My tickets{% else %}Support info{% endif %}</h2>
+        {% if user.is_authenticated %}
+          {% for ticket in my_tickets %}
+            <div class="service-card mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong style="color:var(--navy)">{{ ticket.ticket_number }}</strong>
+                <span class="status {% if ticket.status == 'Resolved' %}status-resolved{% elif ticket.status == 'In Progress' %}status-progress{% endif %}">{{ ticket.status }}</span>
+              </div>
+              <div class="fw-semibold">{{ ticket.subject }}</div>
+              <small class="text-muted">{{ ticket.get_category_display }} · {{ ticket.created_at|date:'d M Y H:i' }}</small>
+              <p class="mt-2">{{ ticket.message }}</p>
+              {% if ticket.admin_response %}
+                <div class="alert alert-light border mt-3 mb-0 py-2"><strong>Response:</strong> {{ ticket.admin_response }}</div>
+              {% endif %}
+            </div>
+          {% empty %}
+            <div class="empty-state border rounded-3"><h4>No support tickets yet</h4><p>Submit the form if you have a question or complaint.</p></div>
+          {% endfor %}
+        {% else %}
+          <div class="service-card">
+            <p class="mb-3">Log in to track your support tickets and link them directly to your parcel bookings.</p>
+            <p class="mb-1"><i class="bi bi-person text-warning me-2"></i><strong>Contact Person:</strong> Jainil Jani</p>
+            <p class="mb-1"><i class="bi bi-telephone text-warning me-2"></i><strong>Phone:</strong> <a href="tel:{{ site_settings.phone|default:'+91 94291 76120'|cut:' '|cut:'-' }}">{{ site_settings.phone|default:'+91 94291 76120' }}</a></p>
+            <p class="mb-1"><i class="bi bi-envelope text-warning me-2"></i><strong>Email:</strong> {{ site_settings.email }}</p>
+            <p class="mb-3"><i class="bi bi-clock text-warning me-2"></i><strong>Hours:</strong> {{ site_settings.service_hours }}</p>
+            <a class="btn btn-accent btn-sm" href="{% url 'login' %}">Log in</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

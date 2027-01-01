@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Staff Dashboard | Seenu Transports{% endblock %}
+{% block content %}
+<div class="container dashboard-layout">
+  {% include 'partials/_staff_sidebar.html' with active='dashboard' %}
+  <section class="dashboard-main">
+    <p class="eyebrow">FIELD OPERATIONS</p>
+    <h1>Staff Dashboard</h1>
+    <p class="text-muted mb-3">View and update only the shipments assigned to you.</p>
+
+    <div class="row g-3 my-2">
+      <div class="col-6 col-md-4 col-lg-2"><div class="metric"><span>Assigned</span><strong>{{ stats.total }}</strong></div></div>
+      <div class="col-6 col-md-4 col-lg-2"><div class="metric accent-info"><span>Confirmed</span><strong>{{ stats.confirmed }}</strong></div></div>
+      <div class="col-6 col-md-4 col-lg-2"><div class="metric accent-warning"><span>Picked Up</span><strong>{{ stats.picked_up }}</strong></div></div>
+      <div class="col-6 col-md-4 col-lg-2"><div class="metric accent-info"><span>In Transit</span><strong>{{ stats.in_transit }}</strong></div></div>
+      <div class="col-6 col-md-4 col-lg-2"><div class="metric accent-warning"><span>Out Delivery</span><strong>{{ stats.out_for_delivery }}</strong></div></div>
+      <div class="col-6 col-md-4 col-lg-2"><div class="metric accent-success"><span>Delivered</span><strong>{{ stats.delivered }}</strong></div></div>
+    </div>
+
+    <div class="table-card my-4">
+      <div class="card-heading"><h3>Assigned shipments ({{ pending_deliveries }} pending deliveries)</h3><a href="{% url 'staff_shipments' %}">Update statuses →</a></div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Tracking ID</th><th>Route</th><th>Status</th><th>Location</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for s in shipments %}
+              <tr>
+                <td><strong>{{ s.booking.tracking_id|default:s.booking_id }}</strong></td>
+                <td>{{ s.booking.pickup_city|default:s.booking.pickup_address|truncatechars:18 }} → {{ s.booking.delivery_city|default:s.booking.delivery_address|truncatechars:18 }}</td>
+                <td><span class="status {% if s.current_status == 'Delivered' %}status-delivered{% elif s.current_status == 'In Transit' or s.current_status == 'Reached Branch' %}status-transit{% endif %}">{{ s.current_status }}</span></td>
+                <td>{{ s.current_location|default:s.public_location|default:'—' }}</td>
+                <td><a class="btn btn-sm btn-outline-navy" href="{% url 'booking_detail' s.booking_id %}">Details</a></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No shipments are currently assigned to your account.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

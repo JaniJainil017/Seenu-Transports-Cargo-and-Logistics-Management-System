@@ -1,1 +1,40 @@
-<!doctype html><html><body style="font-family:Arial,sans-serif;color:#172a40"><div style="max-width:620px;margin:auto;padding:24px"><h1 style="color:#102744">Seenu Transports</h1><h2>{{ heading }}</h2><p>Hello {{ customer_name }},</p><p>{{ message }}</p><p><strong>Booking:</strong> #{{ booking.pk }}</p>{% if booking.tracking_id %}<p><strong>Tracking ID:</strong> {{ booking.tracking_id }}</p><p><a href="{{ tracking_url }}">Track your shipment</a></p>{% endif %}<p>Seenu Transports</p></div></body></html>
+<!doctype html>
+<html>
+<body style="margin:0;padding:0;background:#f4f7fa;font-family:'Segoe UI',Arial,sans-serif;color:#172a40">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:28px 14px">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e3e9f0">
+          <tr>
+            <td style="background:#102744;padding:22px 28px;border-bottom:4px solid #f28b27">
+              <div style="color:#fff;font-size:20px;font-weight:700">{{ site.company_name|default:'Seenu Transports' }}</div>
+              <div style="color:#c9d6e4;font-size:12px;margin-top:2px">{{ site.tagline|default:'Reliable cargo. Clear updates.' }}</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px">
+              <h2 style="margin:0 0 12px;color:#102744;font-size:20px">{{ heading }}</h2>
+              <p style="margin:0 0 14px">Hello {{ customer_name }},</p>
+              <p style="margin:0 0 18px;line-height:1.6;color:#394c60">{{ message }}</p>
+              {% if booking %}
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="8" style="background:#f7f9fc;border:1px solid #e3e9f0;border-radius:8px;font-size:13px;margin-bottom:18px">
+                  <tr><td><strong>Booking ID:</strong></td><td>#{{ booking.pk }}</td></tr>
+                  {% if booking.tracking_id %}<tr><td><strong>Tracking ID:</strong></td><td>{{ booking.tracking_id }}</td></tr>{% endif %}
+                  {% if booking.parcel_type %}<tr><td><strong>Parcel:</strong></td><td>{{ booking.parcel_type }} · {{ booking.parcel_weight }} kg</td></tr>{% endif %}
+                  {% if booking.total_charge > 0 %}<tr><td><strong>Total Charge:</strong></td><td>INR {{ booking.total_charge|floatformat:2 }}</td></tr>{% endif %}
+                </table>
+              {% endif %}
+              {% if tracking_url %}
+                <p style="margin:0 0 18px">
+                  <a href="{{ tracking_url }}" style="display:inline-block;background:#f28b27;color:#fff;text-decoration:none;font-weight:700;padding:11px 22px;border-radius:8px">{{ cta_label|default:'Track your shipment' }}</a>
+                </p>
+              {% endif %}
+              <p style="margin:18px 0 0;font-size:13px;color:#6b7a8b">Thank you,<br><strong>{{ site.company_name|default:'Seenu Transports' }}</strong><br>{{ site.phone|default:'' }} · {{ site.email|default:'' }}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

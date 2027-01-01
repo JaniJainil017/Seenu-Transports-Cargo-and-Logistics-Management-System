@@ -1,5 +1,25 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}Scan tracking QR | Seenu Transports{% endblock %}
-{% block content %}<section class="container section narrow"><p class="eyebrow">QR TRACKING</p><h1>Scan a parcel QR code</h1><p class="text-muted">Allow camera access to scan a Seenu Transports tracking code. Camera scanning needs HTTPS or localhost and a supported browser.</p><div class="form-card"><video id="qr-camera" class="qr-camera" autoplay muted playsinline aria-label="QR code camera preview"></video><p id="qr-scan-message" class="small text-muted mt-3" role="status">Starting camera…</p><button id="stop-qr-camera" class="btn btn-outline-secondary" type="button">Stop camera</button></div></section>{% endblock %}
+{% block title %}Scan Tracking QR | Seenu Transports{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <p class="eyebrow">QR TRACKING</p>
+    <h1>Scan a Parcel QR Code</h1>
+    <p class="lead-sub">Allow camera access to scan a Seenu Transports tracking QR code and jump straight to status updates.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="container narrow">
+    <div class="form-card">
+      <video id="qr-camera" class="qr-camera" autoplay muted playsinline aria-label="QR code camera preview"></video>
+      <p id="qr-scan-message" class="small text-muted mt-3 mb-3" role="status">Starting camera…</p>
+      <div class="d-flex gap-2 flex-wrap">
+        <button id="stop-qr-camera" class="btn btn-outline-navy" type="button">Stop Camera</button>
+        <a class="btn btn-accent" href="{% url 'track' %}">Enter Tracking ID Instead</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
 {% block extra_scripts %}<script src="{% static 'js/qr-scanner.js' %}"></script>{% endblock %}

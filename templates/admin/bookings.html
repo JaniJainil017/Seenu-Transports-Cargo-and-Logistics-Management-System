@@ -1,1 +1,90 @@
-{% extends 'base.html' %}{% block title %}Manage bookings | Seenu Transports{% endblock %}{% block content %}<section class="container section"><p class="eyebrow">OPERATIONS</p><h1>Manage bookings</h1>{% if filter_errors %}<div class="alert alert-warning mt-3">{% for error in filter_errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}<a href="{% url 'booking_list' %}" class="text-link">Open advanced search and filters</a><form method="get" class="form-card row g-3 mt-3 mb-4"><div class="col-md-4"><label class="form-label">Booking, tracking, customer, sender or receiver</label><input class="form-control" name="q" value="{{ query }}"></div><div class="col-md-2"><label class="form-label">Booking status</label><select class="form-select" name="status"><option value="">All</option>{% for value,label in booking_statuses %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div><div class="col-md-2"><label class="form-label">Booking from</label><input class="form-control" type="date" name="from" value="{{ request.GET.from }}"></div><div class="col-md-2"><label class="form-label">Booking to</label><input class="form-control" type="date" name="to" value="{{ request.GET.to }}"></div><div class="col-md-2"><label class="form-label">Sort</label><select class="form-select" name="order"><option value="newest">Newest</option><option value="oldest" {% if request.GET.order == 'oldest' %}selected{% endif %}>Oldest</option></select></div><div class="col-md-3"><label class="form-label">Delivery from</label><input class="form-control" type="date" name="delivery_from" value="{{ request.GET.delivery_from }}"></div><div class="col-md-3"><label class="form-label">Delivery to</label><input class="form-control" type="date" name="delivery_to" value="{{ request.GET.delivery_to }}"></div><div class="col-12"><button class="btn btn-accent">Apply</button> <a class="btn btn-outline-secondary" href="{% url 'manage_bookings' %}">Clear filters</a></div></form><div class="table-card">{% if bookings %}<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Booking</th><th>Customer</th><th>Route</th><th>Date</th><th>Charge</th><th>Status</th><th>Decision</th></tr></thead><tbody>{% for booking in bookings %}<tr><td><a href="{% url 'booking_detail' booking.pk %}">#{{ booking.pk }}</a><br><small>{{ booking.tracking_id|default:'No tracking ID' }}</small></td><td>{{ booking.customer.username }}<br><small>{{ booking.customer.email }}</small></td><td>{{ booking.pickup_address|truncatechars:18 }} to {{ booking.delivery_address|truncatechars:18 }}</td><td>{{ booking.booking_date }}</td><td>INR {{ booking.shipping_charge }}</td><td><span class="status">{{ booking.status }}</span></td><td>{% if booking.status == 'Pending' %}<form class="d-flex gap-2" method="post" action="{% url 'confirm_booking' booking.pk %}">{% csrf_token %}<button class="btn btn-sm btn-success">Confirm</button><button class="btn btn-sm btn-outline-danger" formaction="{% url 'reject_booking' booking.pk %}">Reject</button></form>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state"><h4>No matching bookings</h4><p>Try clearing or changing your filters.</p></div>{% endif %}</div>{% if page_obj.paginator.num_pages > 1 %}<nav class="d-flex justify-content-between mt-3">{% if page_obj.has_previous %}<a href="?q={{ query|urlencode }}&status={{ status_filter|urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>{% else %}<span></span>{% endif %}<span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a href="?q={{ query|urlencode }}&status={{ status_filter|urlencode }}&page={{ page_obj.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}</section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Manage Bookings | Admin Panel{% endblock %}
+{% block content %}
+<div class="container dashboard-layout">
+  {% include 'admin/_sidebar.html' with active='bookings' %}
+  <section class="dashboard-main">
+    <p class="eyebrow">OPERATIONS</p>
+    <h1>Manage bookings</h1>
+    {% if filter_errors %}<div class="alert alert-warning mt-3">{% for error in filter_errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
+
+    <form method="get" class="form-card row g-2 mt-3 mb-4">
+      <div class="col-md-4"><label class="form-label">Search (ID, Tracking, Name, Mobile, Email)</label><input class="form-control" name="q" value="{{ query }}"></div>
+      <div class="col-md-2"><label class="form-label">Status</label><select class="form-select" name="status"><option value="">All</option>{% for value,label in booking_statuses %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-md-2"><label class="form-label">Payment</label><select class="form-select" name="payment_status"><option value="">All</option>{% for value,label in payment_statuses %}<option value="{{ value }}" {% if payment_status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-md-2"><label class="form-label">Parcel Type</label><input class="form-control" name="parcel_type" value="{{ parcel_type_filter }}"></div>
+      <div class="col-md-2"><label class="form-label">Sort</label><select class="form-select" name="order"><option value="newest">Newest</option><option value="oldest" {% if request.GET.order == 'oldest' %}selected{% endif %}>Oldest</option><option value="amount_high" {% if request.GET.order == 'amount_high' %}selected{% endif %}>Charge ↓</option><option value="amount_low" {% if request.GET.order == 'amount_low' %}selected{% endif %}>Charge ↑</option></select></div>
+      <div class="col-md-3"><label class="form-label">Booking from</label><input class="form-control" type="date" name="from" value="{{ request.GET.from }}"></div>
+      <div class="col-md-3"><label class="form-label">Booking to</label><input class="form-control" type="date" name="to" value="{{ request.GET.to }}"></div>
+      <div class="col-md-6 d-flex align-items-end gap-2"><button class="btn btn-accent">Apply</button><a class="btn btn-outline-secondary" href="{% url 'manage_bookings' %}">Clear</a></div>
+    </form>
+
+    <div class="table-card">
+      {% if bookings %}
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead><tr><th>Booking</th><th>Customer</th><th>Route</th><th>Charge (INR)</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              {% for booking in bookings %}
+                <tr>
+                  <td><a href="{% url 'booking_detail' booking.pk %}">#{{ booking.pk }}</a><br><small class="text-muted">{{ booking.tracking_id|default:'No tracking ID' }}</small><br><small class="text-muted">{{ booking.booking_date }}</small></td>
+                  <td>{{ booking.customer.username }}<br><small class="text-muted">{{ booking.sender_mobile }}</small></td>
+                  <td>{{ booking.pickup_city|default:booking.pickup_address|truncatechars:14 }} → {{ booking.delivery_city|default:booking.delivery_address|truncatechars:14 }}<br><small class="text-muted">{{ booking.parcel_type }} · {{ booking.parcel_weight }} kg</small></td>
+                  <td>
+                    <form method="post" action="{% url 'set_booking_charge' booking.pk %}" class="d-flex flex-column gap-1" style="min-width:130px">
+                      {% csrf_token %}
+                      <input class="form-control form-control-sm" name="shipping_charge" type="number" min="0" step="0.01" value="{{ booking.shipping_charge }}" title="Shipping charge">
+                      <div class="d-flex gap-1">
+                        <input class="form-control form-control-sm" name="additional_service_charge" type="number" min="0" step="0.01" value="{{ booking.additional_service_charge }}" title="Additional charge">
+                        <button class="btn btn-sm btn-outline-primary">Set</button>
+                      </div>
+                      {% if booking.gst_amount > 0 %}<small class="text-muted">+GST ₹{{ booking.gst_amount }}</small>{% endif %}
+                    </form>
+                  </td>
+                  <td>
+                    <span class="status {% if booking.status == 'Cancelled' or booking.status == 'Rejected' %}status-cancelled{% elif booking.shipment.current_status == 'Delivered' %}status-delivered{% endif %}">{{ booking.shipment.current_status|default:booking.status }}</span>
+                    <br><small class="text-muted">Pay: {{ booking.latest_payment_status }}</small>
+                  </td>
+                  <td style="min-width:190px">
+                    {% if booking.status == 'Pending' %}
+                      <form class="d-flex gap-1 flex-wrap mb-2" method="post" action="{% url 'confirm_booking' booking.pk %}">
+                        {% csrf_token %}
+                        {% if booking.payment_received %}
+                          <button class="btn btn-sm btn-success" type="submit">Confirm</button>
+                        {% else %}
+                          <button class="btn btn-sm btn-outline-success" type="submit" name="force_confirm" value="1" title="Approve manually &amp; generate tracking ID">Approve</button>
+                        {% endif %}
+                        <button class="btn btn-sm btn-outline-danger" formaction="{% url 'reject_booking' booking.pk %}" onclick="const reason=prompt('Rejection reason (required):');if(!reason)return false;const input=document.createElement('input');input.type='hidden';input.name='rejection_reason';input.value=reason;this.form.appendChild(input)">Reject</button>
+                      </form>
+                    {% else %}
+                      <div class="small text-muted mb-2">—</div>
+                    {% endif %}
+                    <form method="post" action="{% url 'assign_booking_staff' booking.pk %}" class="d-flex gap-1">
+                      {% csrf_token %}
+                      <select name="staff_id" class="form-select form-select-sm">
+                        <option value="">Unassigned</option>
+                        {% for member in staff_members %}<option value="{{ member.pk }}" {% if booking.assigned_staff_id == member.pk %}selected{% endif %}>{{ member.username }}</option>{% endfor %}
+                      </select>
+                      <button class="btn btn-sm btn-outline-primary" type="submit">Assign</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state"><h4>No matching bookings</h4><p>Try clearing or changing your filters.</p></div>
+      {% endif %}
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+      <nav class="d-flex justify-content-between mt-3">
+        {% if page_obj.has_previous %}<a href="?{{ querystring }}&page={{ page_obj.previous_page_number }}">← Previous</a>{% else %}<span></span>{% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a href="?{{ querystring }}&page={{ page_obj.next_page_number }}">Next →</a>{% else %}<span></span>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,1 +1,61 @@
-{% extends 'base.html' %}{% block title %}About | Seenu Transports{% endblock %}{% block content %}<section class="page-hero"><div class="container"><p class="eyebrow">ABOUT SEENU TRANSPORTS</p><h1>Built around dependable delivery.</h1><p>We connect people and businesses through straightforward cargo and parcel transport.</p></div></section><section class="container section narrow"><h2>Clear service at every step</h2><p>Seenu Transports provides a simple way to book parcels, review shipment progress and manage delivery records. Our team keeps booking information organized so each shipment can be handled with care.</p><a class="btn btn-accent" href="{% url 'services' %}">View our services</a></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}About Us | {{ site_settings.company_name|default:'Seenu Transports' }}{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <p class="eyebrow">About {{ site_settings.company_name|default:'Seenu Transports' }}</p>
+    <h1>{{ site_settings.about_heading|default:'Built around dependable delivery.' }}</h1>
+    <p class="lead-sub">Connecting people and businesses through straightforward cargo booking, transparent pricing, and clear tracking updates.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-7">
+        <div class="service-card">
+          <p class="eyebrow">WHO WE ARE</p>
+          <h2 class="h4 fw-bold mb-3" style="color:var(--navy)">Clear service at every step</h2>
+          <p class="text-muted mb-4">{{ site_settings.about_body }}</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <a class="btn btn-accent" href="{% url 'create_booking' %}">Book Your Parcel</a>
+            <a class="btn btn-outline-navy" href="{% url 'services' %}">View Our Services</a>
+            <a class="btn btn-outline-navy" href="{% url 'branches' %}">View Branches</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="service-card text-center py-4">
+              <i class="bi bi-map fs-2 text-warning mb-2 d-block"></i>
+              <div class="fw-bold" style="color:var(--navy)">OSRM Routing</div>
+              <small class="text-muted">Distance &amp; map preview</small>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="service-card text-center py-4">
+              <i class="bi bi-shield-check fs-2 text-warning mb-2 d-block"></i>
+              <div class="fw-bold" style="color:var(--navy)">Secure Pay</div>
+              <small class="text-muted">Razorpay, UPI &amp; COD</small>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="service-card text-center py-4">
+              <i class="bi bi-qr-code fs-2 text-warning mb-2 d-block"></i>
+              <div class="fw-bold" style="color:var(--navy)">QR Tracking</div>
+              <small class="text-muted">Status timeline</small>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="service-card text-center py-4">
+              <i class="bi bi-file-earmark-pdf fs-2 text-warning mb-2 d-block"></i>
+              <div class="fw-bold" style="color:var(--navy)">PDF Invoices</div>
+              <small class="text-muted">Instant downloads</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

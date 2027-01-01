@@ -1,6 +1,104 @@
 {% extends 'base.html' %}
-{% block title %}Admin dashboard | Seenu Transports{% endblock %}
-{% block content %}<div class="container dashboard-layout"><aside class="side-nav"><p class="eyebrow">OPERATIONS</p><h5>Admin console</h5><a class="active" href="{% url 'admin_dashboard' %}">Overview</a><a href="{% url 'customers' %}">Customers</a><a href="{% url 'manage_bookings' %}">Bookings</a><a href="{% url 'manage_shipments' %}">Shipments</a><a href="{% url 'manage_deliveries' %}">Deliveries</a><a href="{% url 'manage_payments' %}">Payments</a><a href="{% url 'reports' %}">Reports</a></aside><section class="dashboard-main"><p class="eyebrow">OPERATIONS OVERVIEW</p><h1>Admin dashboard</h1>{% if filter_errors %}<div class="alert alert-warning">{% for error in filter_errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}<form class="dashboard-filter row g-2 align-items-end" method="get"><div class="col-sm-5"><label class="form-label" for="date-from">From</label><input id="date-from" class="form-control" type="date" name="from" value="{{ date_from }}"></div><div class="col-sm-5"><label class="form-label" for="date-to">To</label><input id="date-to" class="form-control" type="date" name="to" value="{{ date_to }}"></div><div class="col-sm-2"><button class="btn btn-accent w-100">Filter</button></div><div><a class="small" href="{% url 'admin_dashboard' %}">Clear filters</a></div></form><div class="row g-3 my-3">{% for label,value in counts.items %}<div class="col-6 col-lg-3"><div class="metric"><span>{{ label|title }}</span><strong>{{ value|default:0 }}</strong></div></div>{% endfor %}</div><div class="row g-4 mb-4"><div class="col-lg-8"><div class="service-card"><h2 class="h5">Booking trends</h2><canvas id="booking-chart" aria-label="Monthly booking counts" role="img"></canvas>{% if not has_bookings %}<p class="text-muted small mt-2 mb-0">No booking data for this period.</p>{% endif %}</div></div><div class="col-lg-4"><div class="service-card"><h2 class="h5">Shipment status distribution</h2><canvas id="status-chart" aria-label="Shipment status counts" role="img"></canvas>{% if not has_shipments %}<p class="text-muted small mt-2 mb-0">No shipment status data yet.</p>{% endif %}</div></div><div class="col-12"><div class="service-card"><h2 class="h5">Paid revenue by month (INR)</h2><canvas id="revenue-chart" aria-label="Monthly paid revenue" role="img"></canvas>{% if not has_payments %}<p class="text-muted small mt-2 mb-0">No payment data recorded for this period.</p>{% endif %}</div></div></div><div class="table-card mb-4"><div class="card-heading"><h3>Recent bookings</h3><a href="{% url 'manage_bookings' %}">Manage all</a></div>{% include 'bookings/table.html' with bookings=recent show_customer=True %}</div><div class="table-card"><div class="card-heading"><h3>Recent shipment updates</h3><a href="{% url 'manage_shipments' %}">Manage shipments</a></div><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Tracking ID</th><th>Status</th><th>Updated</th><th>Staff</th></tr></thead><tbody>{% for update in recent_updates %}<tr><td>{{ update.shipment.booking.tracking_id }}</td><td>{{ update.new_status }}</td><td>{{ update.created_at|date:'d M Y H:i' }}</td><td>{{ update.updated_by.username|default:'—' }}</td></tr>{% empty %}<tr><td colspan="4">No shipment updates yet.</td></tr>{% endfor %}</tbody></table></div></div></section></div>{% endblock %}
-{% block extra_scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script><script>
-(() => { if (!window.Chart) return; const labels = {{ month_labels|safe }}; new Chart(document.getElementById('booking-chart'), {type:'line',data:{labels,datasets:[{label:'Bookings',data:{{ monthly_bookings|safe }},borderColor:'#f28b27',backgroundColor:'#f28b2730',fill:true,tension:.25}]},options:{responsive:true,maintainAspectRatio:true}}); new Chart(document.getElementById('status-chart'), {type:'doughnut',data:{labels:{{ status_labels|safe }},datasets:[{data:{{ status_values|safe }},backgroundColor:['#18395e','#f28b27','#299976','#8c6ac7','#d85b5b','#8191a2']}]},options:{responsive:true}}); new Chart(document.getElementById('revenue-chart'), {type:'bar',data:{labels,datasets:[{label:'Paid revenue (INR)',data:{{ monthly_revenue|safe }},backgroundColor:'#18395e'}]},options:{responsive:true}}); })();
-</script>{% endblock %}
+{% block title %}Admin Dashboard | Seenu Transports{% endblock %}
+{% block content %}
+<div class="container dashboard-layout">
+  {% include 'admin/_sidebar.html' with active='dashboard' %}
+  <section class="dashboard-main">
+    <p class="eyebrow">OPERATIONS OVERVIEW</p>
+    <h1>Admin Dashboard</h1>
+    {% if filter_errors %}<div class="alert alert-warning">{% for error in filter_errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
+
+    <form class="dashboard-filter row g-2 align-items-end" method="get">
+      <div class="col-sm-4"><label class="form-label" for="date-from">From</label><input id="date-from" class="form-control" type="date" name="from" value="{{ date_from }}"></div>
+      <div class="col-sm-4"><label class="form-label" for="date-to">To</label><input id="date-to" class="form-control" type="date" name="to" value="{{ date_to }}"></div>
+      <div class="col-sm-4 d-flex gap-2"><button class="btn btn-accent">Filter</button><a class="btn btn-outline-secondary" href="{% url 'admin_dashboard' %}">Clear</a></div>
+    </form>
+
+    <div class="row g-3 my-2">
+      {% for card in kpi_cards %}
+        <div class="col-6 col-xl-3">
+          <div class="metric accent-{{ card.accent }}">
+            <span>{{ card.label }}</span>
+            <strong>{{ card.value }}</strong>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="row g-4 my-2">
+      <div class="col-lg-6"><div class="service-card"><h2 class="h6 mb-3">Monthly Revenue (INR)</h2><canvas id="revenue-chart"></canvas></div></div>
+      <div class="col-lg-6"><div class="service-card"><h2 class="h6 mb-3">Monthly Bookings</h2><canvas id="booking-chart"></canvas></div></div>
+      <div class="col-lg-4"><div class="service-card"><h2 class="h6 mb-3">Delivery Statistics</h2><canvas id="status-chart"></canvas></div></div>
+      <div class="col-lg-4"><div class="service-card"><h2 class="h6 mb-3">Payment Statistics</h2><canvas id="payment-chart"></canvas></div></div>
+      <div class="col-lg-4"><div class="service-card"><h2 class="h6 mb-3">Parcel Type Statistics</h2><canvas id="type-chart"></canvas></div></div>
+    </div>
+
+    <div class="table-card my-4">
+      <div class="card-heading"><h3>Recent bookings</h3><a href="{% url 'manage_bookings' %}">Manage all →</a></div>
+      {% include 'bookings/table.html' with bookings=recent show_customer=True %}
+    </div>
+
+    <div class="table-card">
+      <div class="card-heading"><h3>Recent shipment updates</h3><a href="{% url 'manage_shipments' %}">Manage shipments →</a></div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Tracking ID</th><th>Status</th><th>Location</th><th>Updated</th><th>Staff</th></tr></thead>
+          <tbody>
+            {% for update in recent_updates %}
+              <tr>
+                <td><strong>{{ update.shipment.booking.tracking_id|default:'—' }}</strong></td>
+                <td>{{ update.new_status }}</td>
+                <td>{{ update.location|default:'—' }}</td>
+                <td>{{ update.created_at|date:'d M Y H:i' }}</td>
+                <td>{{ update.updated_by.username|default:'System' }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-muted text-center py-3">No shipment updates yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+(() => {
+  if (!window.Chart) return;
+  const labels = {{ month_labels|safe }};
+  const palette = ['#0f2440', '#ef7d1a', '#15803d', '#1d4ed8', '#64748b', '#b91c1c', '#0284c7', '#d97706'];
+
+  new Chart(document.getElementById('booking-chart'), {
+    type: 'line',
+    data: { labels, datasets: [{ label: 'Bookings', data: {{ monthly_bookings|safe }}, borderColor: '#ef7d1a', backgroundColor: '#ef7d1a22', fill: true, tension: 0.3 }] },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+  });
+
+  new Chart(document.getElementById('revenue-chart'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Revenue (INR)', data: {{ monthly_revenue|safe }}, backgroundColor: '#0f2440', borderRadius: 5 }] },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+  });
+
+  new Chart(document.getElementById('status-chart'), {
+    type: 'doughnut',
+    data: { labels: {{ status_labels|safe }}, datasets: [{ data: {{ status_values|safe }}, backgroundColor: palette }] },
+    options: { responsive: true }
+  });
+
+  new Chart(document.getElementById('payment-chart'), {
+    type: 'pie',
+    data: { labels: {{ payment_labels|safe }}, datasets: [{ data: {{ payment_values|safe }}, backgroundColor: palette }] },
+    options: { responsive: true }
+  });
+
+  new Chart(document.getElementById('type-chart'), {
+    type: 'bar',
+    data: { labels: {{ type_labels|safe }}, datasets: [{ label: 'Bookings', data: {{ type_values|safe }}, backgroundColor: '#299976', borderRadius: 4 }] },
+    options: { responsive: true, indexAxis: 'y', plugins: { legend: { display: false } } }
+  });
+})();
+</script>
+{% endblock %}

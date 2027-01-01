@@ -1,0 +1,9 @@
+<aside class="side-nav">
+  <p class="eyebrow">STAFF PORTAL</p>
+  <h5>{{ user.get_full_name|default:user.username }}</h5>
+  <a class="{% if active == 'dashboard' %}active{% endif %}" href="{% url 'staff_dashboard' %}"><i class="bi bi-grid"></i>Overview</a>
+  <a class="{% if active == 'shipments' %}active{% endif %}" href="{% url 'staff_shipments' %}"><i class="bi bi-truck"></i>Assigned Shipments</a>
+  <a class="{% if active == 'deliveries' %}active{% endif %}" href="{% url 'staff_deliveries' %}"><i class="bi bi-check2-square"></i>Deliveries &amp; Proof</a>
+  <a class="{% if active == 'bookings' %}active{% endif %}" href="{% url 'booking_list' %}"><i class="bi bi-search"></i>Search Bookings</a>
+  <a class="{% if active == 'profile' %}active{% endif %}" href="{% url 'profile' %}"><i class="bi bi-person"></i>My Profile</a>
+</aside>

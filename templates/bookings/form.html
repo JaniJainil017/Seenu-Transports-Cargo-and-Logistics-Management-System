@@ -1,24 +1,184 @@
-﻿{% extends 'base.html' %}
-{% block title %}Book a parcel | Seenu Transports{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{% if editing %}Edit Booking{% else %}Book a Parcel{% endif %} | Seenu Transports{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
 {% block content %}
-<section class="container section narrow">
-  <p class="eyebrow">NEW SHIPMENT</p>
-  <h1>Book a parcel</h1>
-  <p class="text-muted mb-4">Add accurate sender and receiver information so we can handle your parcel.</p>
-  <form method="post" class="form-card" novalidate>
-    {% csrf_token %}
-    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-    <div class="row g-3">
-      {% for field in form %}
-      <div class="{% if field.name == 'pickup_address' or field.name == 'delivery_address' %}col-12{% else %}col-12 col-md-6{% endif %}">
-        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-        {% if field.errors %}<div class="field-error" id="{{ field.name }}-error">{{ field.errors|striptags }}</div>{% endif %}
+<section class="page-hero">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div>
+        <p class="eyebrow">{% if editing %}Modify Booking #{{ booking.pk }}{% else %}New Shipment{% endif %}</p>
+        <h1>{% if editing %}Update booking details{% else %}Book Your Parcel{% endif %}</h1>
+        <p class="lead-sub">Enter pickup &amp; delivery details. Use <strong>Calculate Distance &amp; Price</strong> for an instant free OSRM road route preview.</p>
       </div>
-      {% endfor %}
+      {% if editing %}<a class="btn btn-outline-light" href="{% url 'booking_detail' booking.pk %}">Cancel</a>{% endif %}
     </div>
-    <button class="btn btn-accent mt-4">Submit booking</button>
-  </form>
+  </div>
 </section>
+<section class="section">
+  <div class="container">
+
+  <datalist id="city-datalist">
+    {% for city in form.city_suggestions %}<option value="{{ city }}">{% endfor %}
+  </datalist>
+  <datalist id="parcel-type-datalist">
+    {% for ptype in form.parcel_type_suggestions %}<option value="{{ ptype }}">{% endfor %}
+  </datalist>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <form method="post" class="form-card" id="booking-form" novalidate data-loading>
+        {% csrf_token %}
+        <input type="hidden" name="pickup_lat" id="id_pickup_lat">
+        <input type="hidden" name="pickup_lng" id="id_pickup_lng">
+        <input type="hidden" name="delivery_lat" id="id_delivery_lat">
+        <input type="hidden" name="delivery_lng" id="id_delivery_lng">
+        <input type="hidden" name="duration_minutes" id="id_duration_minutes">
+        <input type="hidden" name="route_geometry" id="id_route_geometry">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="row g-3">
+          {% for field in form %}
+            <div class="{% if field.name in 'sender_address,pickup_address,delivery_address,parcel_description,special_instructions' %}col-12{% else %}col-12 col-md-6{% endif %}">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+              {% if field.errors %}<div class="field-error">{{ field.errors|striptags }}</div>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+        <div class="d-flex gap-2 flex-wrap mt-4">
+          <button type="button" class="btn btn-outline-primary" id="btn-estimate-route">Calculate Distance &amp; Price</button>
+          <button type="submit" class="btn btn-accent">{% if editing %}Save changes{% else %}Submit booking{% endif %}</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="price-preview-card mb-3">
+        <p class="eyebrow mb-1">LIVE ESTIMATE</p>
+        <h2 class="h5 mb-3">Route &amp; Price Breakdown</h2>
+        <div id="estimate-status" class="small text-muted mb-2">Click “Calculate Distance &amp; Price” to fetch live OSRM road distance and backend-validated charges.</div>
+        <div id="estimate-body" class="d-none">
+          <div class="payment-summary-row"><span>Distance</span><strong id="est-distance">—</strong></div>
+          <div class="payment-summary-row"><span>Est. travel time</span><strong id="est-duration">—</strong></div>
+          <div class="payment-summary-row"><span>Est. delivery</span><strong id="est-eta">—</strong></div>
+          <div class="payment-summary-row"><span>Base charge</span><strong id="est-base">₹0.00</strong></div>
+          <div class="payment-summary-row"><span>Distance charge</span><strong id="est-dist-charge">₹0.00</strong></div>
+          <div class="payment-summary-row"><span>Weight charge</span><strong id="est-weight">₹0.00</strong></div>
+          <div class="payment-summary-row"><span>Parcel type fee</span><strong id="est-type">₹0.00</strong></div>
+          <div class="payment-summary-row d-none" id="est-gst-row"><span id="est-gst-label">GST</span><strong id="est-gst">₹0.00</strong></div>
+          <div class="payment-total-row"><span>Estimated Total</span><strong id="est-total">₹0.00</strong></div>
+          <small class="text-muted d-block mt-2">Final charges are always recalculated and verified on the server.</small>
+        </div>
+      </div>
+      <div id="booking-preview-map" class="shipment-map" style="height:260px"></div>
+    </div>
+  </div>
+  </div>
+</section>
+{% endblock %}
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(() => {
+  const btn = document.getElementById('btn-estimate-route');
+  const statusEl = document.getElementById('estimate-status');
+  const bodyEl = document.getElementById('estimate-body');
+  const mapEl = document.getElementById('booking-preview-map');
+  if (!btn) return;
+
+  let map = null;
+  let routeLayer = null;
+  const ensureMap = () => {
+    if (!map && window.L && mapEl) {
+      map = L.map(mapEl).setView([22.5, 72.5], 6);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Tiles © Esri — Source: Esri, OpenStreetMap contributors'
+      }).addTo(map);
+      routeLayer = L.layerGroup().addTo(map);
+    }
+  };
+  ensureMap();
+
+  btn.addEventListener('click', async () => {
+    const form = document.getElementById('booking-form');
+    const csrf = form.querySelector('[name=csrfmiddlewaretoken]').value;
+    const fd = new FormData();
+    ['pickup_address', 'pickup_city', 'delivery_address', 'delivery_city', 'parcel_type', 'parcel_weight'].forEach((name) => {
+      const el = form.querySelector(`[name="${name}"]`);
+      if (el) fd.append(name, el.value);
+    });
+
+    btn.disabled = true;
+    statusEl.className = 'small text-primary mb-2';
+    statusEl.textContent = 'Calculating route via OpenStreetMap & OSRM…';
+
+    try {
+      const resp = await fetch("{% url 'estimate_route_api' %}", {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrf },
+        body: fd,
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        statusEl.className = 'small text-danger mb-2';
+        statusEl.textContent = data.error || 'Unable to estimate route.';
+        bodyEl.classList.add('d-none');
+        return;
+      }
+
+      document.getElementById('est-distance').textContent = `${data.distance_km} km (${data.distance_source === 'city' ? 'City route' : 'OSRM'})`;
+      if (data.duration_minutes) {
+        const h = Math.floor(data.duration_minutes / 60);
+        const m = data.duration_minutes % 60;
+        document.getElementById('est-duration').textContent = h ? `${h}h ${m}m` : `${m} min`;
+      } else {
+        document.getElementById('est-duration').textContent = 'N/A';
+      }
+      document.getElementById('est-eta').textContent = data.estimated_delivery_date;
+      document.getElementById('est-base').textContent = `₹${data.base_charge}`;
+      document.getElementById('est-dist-charge').textContent = `₹${data.distance_charge}`;
+      document.getElementById('est-weight').textContent = `₹${data.weight_charge}`;
+      document.getElementById('est-type').textContent = `₹${data.parcel_type_charge}`;
+      const gstRow = document.getElementById('est-gst-row');
+      if (data.gst_enabled) {
+        gstRow.classList.remove('d-none');
+        document.getElementById('est-gst-label').textContent = `GST (${data.gst_percent}%)`;
+        document.getElementById('est-gst').textContent = `₹${data.gst_amount}`;
+      } else {
+        gstRow.classList.add('d-none');
+      }
+      document.getElementById('est-total').textContent = `₹${data.total_charge}`;
+      bodyEl.classList.remove('d-none');
+      statusEl.className = 'small text-success mb-2';
+      statusEl.textContent = data.warning ? `Estimate ready (${data.warning})` : 'Live estimate ready!';
+
+      if (data.route && map && routeLayer) {
+        routeLayer.clearLayers();
+        const pts = data.route.geometry && data.route.geometry.length > 1
+          ? data.route.geometry
+          : [data.route.pickup, data.route.delivery];
+        L.polyline(pts, { color: '#f28b27', weight: 4 }).addTo(routeLayer);
+        L.marker(data.route.pickup).addTo(routeLayer).bindPopup('Pickup');
+        L.marker(data.route.delivery).addTo(routeLayer).bindPopup('Delivery');
+        map.fitBounds(pts, { padding: [20, 20] });
+
+        document.getElementById('id_pickup_lat').value = data.route.pickup[0];
+        document.getElementById('id_pickup_lng').value = data.route.pickup[1];
+        document.getElementById('id_delivery_lat').value = data.route.delivery[0];
+        document.getElementById('id_delivery_lng').value = data.route.delivery[1];
+        document.getElementById('id_duration_minutes').value = data.duration_minutes || '';
+        document.getElementById('id_route_geometry').value = JSON.stringify(pts);
+      }
+    } catch (_) {
+      statusEl.className = 'small text-danger mb-2';
+      statusEl.textContent = 'Network error while estimating route. You can still submit your booking.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
 {% endblock %}

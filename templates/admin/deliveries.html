@@ -1,1 +1,39 @@
-{% extends 'base.html' %}{% block title %}Manage deliveries | Seenu Transports{% endblock %}{% block content %}<section class="container section"><p class="eyebrow">OPERATIONS</p><h1>Manage deliveries</h1><div class="row g-3 mt-2">{% for delivery, form in delivery_forms %}<div class="col-lg-6"><div class="table-card shipment-card"><div class="d-flex justify-content-between"><div><small>{{ delivery.booking.tracking_id|default:'Booking pending' }}</small><h3>{{ delivery.booking.receiver_name }}</h3></div><span class="status">{{ delivery.delivery_status }}</span></div><p class="text-muted">{{ delivery.booking.delivery_address }}</p><form method="post" class="row g-2">{% csrf_token %}<input type="hidden" name="delivery_id" value="{{ delivery.pk }}">{% for field in form %}<div class="col-md-6"><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="field-error">{{ field.errors|striptags }}</div>{% endif %}</div>{% endfor %}<div class="col-12"><button class="btn btn-accent">Save delivery</button></div></form></div></div>{% empty %}<div class="empty-state">Confirm a booking to create its delivery record.</div>{% endfor %}</div></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Manage Deliveries | Admin Panel{% endblock %}
+{% block content %}
+<div class="container dashboard-layout">
+  {% include 'admin/_sidebar.html' with active='deliveries' %}
+  <section class="dashboard-main">
+    <p class="eyebrow">OPERATIONS</p>
+    <h1>Manage deliveries &amp; proof</h1>
+    <div class="row g-3 mt-1">
+      {% for delivery, form in delivery_forms %}
+        <div class="col-lg-6">
+          <div class="table-card shipment-card">
+            <div class="d-flex justify-content-between gap-2">
+              <div><small>{{ delivery.booking.tracking_id|default:'Booking pending' }}</small><h3>{{ delivery.booking.receiver_name }}</h3></div>
+              <span class="status {% if delivery.delivery_status == 'Delivered' %}status-delivered{% endif %}">{{ delivery.delivery_status }}</span>
+            </div>
+            <p class="text-muted small mb-2">{{ delivery.booking.delivery_address }}</p>
+            {% if delivery.proof_image %}<div class="mb-2"><a href="{{ delivery.proof_image.url }}" target="_blank"><img src="{{ delivery.proof_image.url }}" class="proof-thumb" alt="Delivery proof"></a></div>{% endif %}
+            <form method="post" enctype="multipart/form-data" class="row g-2" data-loading>
+              {% csrf_token %}
+              <input type="hidden" name="delivery_id" value="{{ delivery.pk }}">
+              {% for field in form %}
+                <div class="{% if field.name == 'remarks' or field.name == 'proof_image' %}col-12{% else %}col-md-6{% endif %}">
+                  <label class="form-label">{{ field.label }}</label>
+                  {{ field }}
+                  {% if field.errors %}<div class="field-error">{{ field.errors|striptags }}</div>{% endif %}
+                </div>
+              {% endfor %}
+              <div class="col-12 mt-2"><button class="btn btn-accent">Save delivery</button></div>
+            </form>
+          </div>
+        </div>
+      {% empty %}
+        <div class="col-12"><div class="empty-state border rounded-3">Confirm a booking to create its delivery record.</div></div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,1 +1,56 @@
-{% extends 'base.html' %}{% block title %}Services | Seenu Transports{% endblock %}{% block content %}<section class="page-hero"><div class="container"><p class="eyebrow">OUR SERVICES</p><h1>Transport support<br>that works for you.</h1><p>Explore our service options and send us your requirements for a quotation.</p></div></section><section class="container section"><div class="row g-4"><div class="col-md-4"><a class="service-card service-link" href="{% url 'cargo_transportation' %}"><span class="service-icon">01</span><h3>Cargo transportation</h3><p>Share your cargo, route and timing requirements for transport planning.</p><span class="text-link d-inline-block mt-3">View service →</span></a></div><div class="col-md-4"><a class="service-card service-link" href="{% url 'warehousing' %}"><span class="service-icon">02</span><h3>Warehousing</h3><p>Discuss storage, handling and dispatch requirements with our team.</p><span class="text-link d-inline-block mt-3">View service →</span></a></div><div class="col-md-4"><a class="service-card service-link" href="{% url 'relocation' %}"><span class="service-icon">03</span><h3>Relocation</h3><p>Tell us about your move and the items or locations involved.</p><span class="text-link d-inline-block mt-3">View service →</span></a></div></div><div class="mt-4"><a class="btn btn-accent" href="{% url 'quote_request' %}">Request a quotation</a></div></section>{% endblock %}
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Services | {{ site_settings.company_name|default:'Seenu Transports' }}{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <p class="eyebrow">OUR SERVICES</p>
+    <h1>Simple, reliable logistics solutions.</h1>
+    <p class="lead-sub">Choose from cargo transportation, warehousing, relocation, and express parcel delivery.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <a class="service-card service-link" href="{% url 'cargo_transportation' %}">
+          <img src="{% static 'images/service-freight.jpg' %}" alt="Cargo transportation" class="service-card-img">
+          <h3>Cargo Transportation</h3>
+          <p>Inter-city cargo transport with route distance calculation and status updates.</p>
+          <span class="text-link d-inline-block mt-3">Learn more →</span>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <a class="service-card service-link" href="{% url 'warehousing' %}">
+          <img src="{% static 'images/service-warehouse.jpg' %}" alt="Warehousing" class="service-card-img">
+          <h3>Warehousing</h3>
+          <p>Safe storage, sorting, handling, and dispatch coordination across hubs.</p>
+          <span class="text-link d-inline-block mt-3">Learn more →</span>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <a class="service-card service-link" href="{% url 'relocation' %}">
+          <img src="{% static 'images/service-relocation.jpg' %}" alt="Relocation" class="service-card-img">
+          <h3>Relocation</h3>
+          <p>Organized shifting for homes, offices, and commercial goods.</p>
+          <span class="text-link d-inline-block mt-3">Learn more →</span>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <a class="service-card service-link" href="{% url 'create_booking' %}">
+          <div class="service-card-img d-flex align-items-center justify-content-center" style="background:#fff4e9;border:1px solid #fde2c4">
+            <i class="bi bi-lightning-charge-fill" style="font-size:3rem;color:var(--orange)"></i>
+          </div>
+          <h3>Express Parcel</h3>
+          <p>Book parcels online with instant pricing, QR tracking, and PDF invoices.</p>
+          <span class="text-link d-inline-block mt-3">Book now →</span>
+        </a>
+      </div>
+    </div>
+    <div class="mt-4 d-flex gap-2 flex-wrap">
+      <a class="btn btn-accent" href="{% url 'create_booking' %}">Book Your Parcel</a>
+      <a class="btn btn-outline-navy" href="{% url 'quote_request' %}">Request a Quotation</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Support Tickets &amp; Quotes | Admin Panel{% endblock %}
+{% block content %}
+<div class="container dashboard-layout">
+  {% include 'admin/_sidebar.html' with active='tickets' %}
+  <section class="dashboard-main">
+    <p class="eyebrow">HELPDESK</p>
+    <h1>Support Tickets &amp; Complaints</h1>
+    {% for t in tickets %}
+      <div class="form-card mb-3">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+          <div>
+            <strong>{{ t.ticket_number }}</strong> · {{ t.subject }}
+            <br><small class="text-muted">{{ t.name }} ({{ t.email }}) · {{ t.get_category_display }} · {{ t.created_at|date:'d M Y H:i' }}</small>
+          </div>
+          <span class="status {% if t.status == 'Resolved' %}status-resolved{% elif t.status == 'In Progress' %}status-progress{% endif %}">{{ t.status }}</span>
+        </div>
+        <p class="mt-2">{{ t.message }}</p>
+        <form method="post" class="row g-2">{% csrf_token %}
+          <input type="hidden" name="ticket_id" value="{{ t.pk }}">
+          <div class="col-md-3">
+            <select name="status" class="form-select form-select-sm">
+              {% for val, lbl in ticket_statuses %}<option value="{{ val }}" {% if t.status == val %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-7"><input class="form-control form-control-sm" name="admin_response" value="{{ t.admin_response }}" placeholder="Write response…"></div>
+          <div class="col-md-2"><button class="btn btn-sm btn-accent w-100">Update</button></div>
+        </form>
+      </div>
+    {% empty %}
+      <div class="empty-state border rounded-3 mb-4">No support tickets yet.</div>
+    {% endfor %}
+
+    <h2 class="h4 mt-5 mb-3">Recent Quote Requests</h2>
+    <div class="table-card">
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Name</th><th>Service</th><th>Route</th><th>Details</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for q in quotes %}
+              <tr><td>{{ q.name }}<br><small class="text-muted">{{ q.phone }} · {{ q.email }}</small></td><td>{{ q.get_service_display }}</td><td>{{ q.origin }} → {{ q.destination }}</td><td>{{ q.shipment_details|truncatechars:80 }}</td><td>{{ q.created_at|date:'d M Y' }}</td></tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-3">No quote requests yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

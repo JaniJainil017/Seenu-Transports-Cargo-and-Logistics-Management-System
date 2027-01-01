@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Assigned Shipments | Staff Panel{% endblock %}
+{% block content %}
+<div class="container dashboard-layout">
+  {% include 'partials/_staff_sidebar.html' with active='shipments' %}
+  <section class="dashboard-main">
+    <p class="eyebrow">FIELD OPERATIONS</p>
+    <h1>Pickup &amp; Shipment Status Updates</h1>
+    <div class="row g-3 mt-1">
+      {% for shipment, form in shipment_forms %}
+        <div class="col-lg-6">
+          <div class="table-card shipment-card">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <small>{{ shipment.booking.tracking_id }}</small>
+                <h3>{{ shipment.booking.sender_name }} → {{ shipment.booking.receiver_name }}</h3>
+              </div>
+              <span class="status {% if shipment.current_status == 'Delivered' %}status-delivered{% elif shipment.current_status == 'In Transit' or shipment.current_status == 'Reached Branch' %}status-transit{% endif %}">{{ shipment.current_status }}</span>
+            </div>
+            <p class="text-muted small mb-2"><strong>Pickup:</strong> {{ shipment.booking.pickup_address }}<br><strong>Delivery:</strong> {{ shipment.booking.delivery_address }} ({{ shipment.booking.receiver_mobile }})</p>
+            <p class="small mb-3"><strong>Parcel:</strong> {{ shipment.booking.parcel_type }} · {{ shipment.booking.parcel_weight }} kg</p>
+            <form method="post" class="row g-2" data-loading>
+              {% csrf_token %}
+              <input type="hidden" name="shipment_id" value="{{ shipment.pk }}">
+              {% for field in form %}
+                <div class="col-12">
+                  <label class="form-label">{{ field.label }}</label>
+                  {{ field }}
+                  {% if field.help_text %}<small class="form-text text-muted">{{ field.help_text }}</small>{% endif %}
+                  {% if field.errors %}<div class="field-error">{{ field.errors|striptags }}</div>{% endif %}
+                </div>
+              {% endfor %}
+              <div class="col-12 mt-2"><button class="btn btn-accent" type="submit">Update Status</button></div>
+            </form>
+          </div>
+        </div>
+      {% empty %}
+        <div class="col-12"><div class="empty-state border rounded-3"><h4>No assigned shipments</h4><p>Shipments assigned to you by an administrator will appear here.</p></div></div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

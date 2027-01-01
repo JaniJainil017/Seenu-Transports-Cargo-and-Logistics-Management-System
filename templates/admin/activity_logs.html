@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Activity Logs | Admin Panel{% endblock %}
+{% block content %}
+<div class="container dashboard-layout">
+  {% include 'admin/_sidebar.html' with active='logs' %}
+  <section class="dashboard-main">
+    <p class="eyebrow">AUDIT TRAIL</p>
+    <h1>Activity Logs</h1>
+    <form method="get" class="d-flex gap-2 my-3" style="max-width:460px">
+      <input class="form-control" name="q" value="{{ query }}" placeholder="Filter action, user, target…">
+      <button class="btn btn-accent">Filter</button>
+    </form>
+    <div class="table-card">
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Target</th><th>Details</th><th>IP</th></tr></thead>
+          <tbody>
+            {% for log in logs %}
+              <tr>
+                <td class="text-nowrap">{{ log.created_at|date:'d M Y H:i' }}</td>
+                <td>{{ log.user.username|default:'System' }}</td>
+                <td><code>{{ log.action }}</code></td>
+                <td>{{ log.target_type }} {% if log.target_id %}#{{ log.target_id }}{% endif %}</td>
+                <td>{{ log.description|truncatechars:90 }}</td>
+                <td><small class="text-muted">{{ log.ip_address|default:'—' }}</small></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No activity recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% if page_obj.paginator.num_pages > 1 %}
+      <nav class="d-flex justify-content-between mt-3" aria-label="Activity log pages">
+        {% if page_obj.has_previous %}<a href="?q={{ query|urlencode }}&page={{ page_obj.previous_page_number }}">← Previous</a>{% else %}<span></span>{% endif %}
+        <span class="small text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a href="?q={{ query|urlencode }}&page={{ page_obj.next_page_number }}">Next →</a>{% else %}<span></span>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

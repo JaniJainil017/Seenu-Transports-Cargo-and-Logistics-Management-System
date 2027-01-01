@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Pricing &amp; GST | Admin Panel{% endblock %}
+{% block content %}
+<div class="container dashboard-layout">
+  {% include 'admin/_sidebar.html' with active='pricing' %}
+  <section class="dashboard-main">
+    <p class="eyebrow">RATE CONFIGURATION</p>
+    <h1>Pricing, Routes, Parcel Types &amp; GST</h1>
+
+    <div class="form-card my-3">
+      <h2 class="h5 mb-3">Global Shipping Rules &amp; GST</h2>
+      <form method="post" class="row g-3">{% csrf_token %}
+        <input type="hidden" name="action" value="update_rate">
+        <div class="col-md-4"><label class="form-label">Base Charge (INR)</label>{{ rate_form.base_charge }}</div>
+        <div class="col-md-4"><label class="form-label">Per KM Rate (OSRM, INR)</label>{{ rate_form.per_km_rate }}</div>
+        <div class="col-md-4"><label class="form-label">Fallback Per KG Rate (INR)</label>{{ rate_form.per_kg_rate }}</div>
+        <div class="col-md-4"><div class="form-check mt-2">{{ rate_form.use_osrm_distance_pricing }} <label class="form-check-label">Enable OSRM distance pricing</label></div></div>
+        <div class="col-md-4"><div class="form-check mt-2">{{ rate_form.gst_enabled }} <label class="form-check-label">Enable GST on new bookings</label></div></div>
+        <div class="col-md-4"><label class="form-label">GST Percent (%)</label>{{ rate_form.gst_percent }}</div>
+        <div class="col-12"><button class="btn btn-accent">Save pricing &amp; GST rules</button></div>
+      </form>
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-6">
+        <div class="form-card mb-3">
+          <h2 class="h6 mb-3">Add City &amp; Fixed City Route</h2>
+          <form method="post" class="d-flex gap-2 mb-3">{% csrf_token %}<input type="hidden" name="action" value="add_city">{{ city_form.name }}<button class="btn btn-outline-primary">Add City</button></form>
+          <form method="post" class="row g-2">{% csrf_token %}<input type="hidden" name="action" value="add_route">
+            <div class="col-6"><label class="form-label">From</label>{{ route_form.pickup_city }}</div>
+            <div class="col-6"><label class="form-label">To</label>{{ route_form.delivery_city }}</div>
+            <div class="col-6"><label class="form-label">Distance (km)</label>{{ route_form.distance_km }}</div>
+            <div class="col-6"><label class="form-label">Fixed Charge (INR)</label>{{ route_form.fixed_charge }}</div>
+            <div class="col-12"><button class="btn btn-accent btn-sm">Add Route</button></div>
+          </form>
+        </div>
+        <div class="table-card">
+          <table class="table mb-0">
+            <thead><tr><th>Route</th><th>KM</th><th>Fixed (INR)</th><th></th></tr></thead>
+            <tbody>
+              {% for r in routes %}<tr><td>{{ r.pickup_city }} ↔ {{ r.delivery_city }}</td><td>{{ r.distance_km }}</td><td>₹{{ r.fixed_charge }}</td><td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete_route"><input type="hidden" name="route_id" value="{{ r.pk }}"><button class="btn btn-sm btn-outline-danger">Remove</button></form></td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="form-card mb-3">
+          <h2 class="h6 mb-3">Weight Slabs</h2>
+          <form method="post" class="row g-2 mb-3">{% csrf_token %}<input type="hidden" name="action" value="add_weight">
+            <div class="col-4"><label class="form-label">Min kg</label>{{ weight_form.min_weight }}</div>
+            <div class="col-4"><label class="form-label">Max kg</label>{{ weight_form.max_weight }}</div>
+            <div class="col-4"><label class="form-label">Charge</label>{{ weight_form.extra_charge }}</div>
+            <div class="col-12"><button class="btn btn-accent btn-sm">Add Slab</button></div>
+          </form>
+          <table class="table mb-0">
+            <thead><tr><th>Range</th><th>Charge</th><th></th></tr></thead>
+            <tbody>{% for w in weights %}<tr><td>{{ w.min_weight }}–{{ w.max_weight }} kg</td><td>₹{{ w.extra_charge }}</td><td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete_weight"><input type="hidden" name="weight_id" value="{{ w.pk }}"><button class="btn btn-sm btn-outline-danger">Remove</button></form></td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+
+        <div class="form-card">
+          <h2 class="h6 mb-3">Parcel Types</h2>
+          <form method="post" class="row g-2 mb-3">{% csrf_token %}<input type="hidden" name="action" value="add_parcel_type">
+            <div class="col-6"><label class="form-label">Name</label>{{ parcel_type_form.name }}</div>
+            <div class="col-6"><label class="form-label">Extra Charge</label>{{ parcel_type_form.extra_charge }}</div>
+            <div class="col-12"><label class="form-label">Description</label>{{ parcel_type_form.description }}</div>
+            <div class="col-12"><button class="btn btn-accent btn-sm">Add Parcel Type</button></div>
+          </form>
+          <table class="table mb-0">
+            <thead><tr><th>Type</th><th>Fee</th><th>Status</th><th></th></tr></thead>
+            <tbody>{% for p in parcel_types %}<tr><td>{{ p.name }}</td><td>₹{{ p.extra_charge }}</td><td>{% if p.is_active %}Active{% else %}Hidden{% endif %}</td><td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle_parcel_type"><input type="hidden" name="parcel_type_id" value="{{ p.pk }}"><button class="btn btn-sm btn-outline-secondary">Toggle</button></form></td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

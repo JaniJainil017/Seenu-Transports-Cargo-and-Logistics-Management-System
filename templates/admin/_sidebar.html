@@ -1,0 +1,19 @@
+<aside class="side-nav">
+  <p class="eyebrow">ADMIN CONSOLE</p>
+  <h5>{{ site_settings.company_name|default:'Seenu Transports' }}</h5>
+  <a class="{% if active == 'dashboard' %}active{% endif %}" href="{% url 'admin_dashboard' %}"><i class="bi bi-speedometer2"></i>Overview &amp; Charts</a>
+  <a class="{% if active == 'bookings' %}active{% endif %}" href="{% url 'manage_bookings' %}"><i class="bi bi-box-seam"></i>Bookings</a>
+  <a class="{% if active == 'shipments' %}active{% endif %}" href="{% url 'manage_shipments' %}"><i class="bi bi-truck"></i>Shipments</a>
+  <a class="{% if active == 'deliveries' %}active{% endif %}" href="{% url 'manage_deliveries' %}"><i class="bi bi-check2-square"></i>Deliveries &amp; Proof</a>
+  <a class="{% if active == 'payments' %}active{% endif %}" href="{% url 'manage_payments' %}"><i class="bi bi-credit-card"></i>Payments</a>
+  <a class="{% if active == 'customers' %}active{% endif %}" href="{% url 'customers' %}"><i class="bi bi-people"></i>Customers</a>
+  <a class="{% if active == 'staff' %}active{% endif %}" href="{% url 'manage_staff' %}"><i class="bi bi-person-badge"></i>Staff</a>
+  <a class="{% if active == 'pricing' %}active{% endif %}" href="{% url 'manage_pricing' %}"><i class="bi bi-tags"></i>Pricing &amp; GST</a>
+  <a class="{% if active == 'branches' %}active{% endif %}" href="{% url 'manage_branches' %}"><i class="bi bi-building"></i>Branches</a>
+  <a class="{% if active == 'feedback' %}active{% endif %}" href="{% url 'manage_feedback' %}"><i class="bi bi-star"></i>Feedback</a>
+  <a class="{% if active == 'tickets' %}active{% endif %}" href="{% url 'manage_tickets' %}"><i class="bi bi-headset"></i>Support &amp; Quotes</a>
+  <a class="{% if active == 'reports' %}active{% endif %}" href="{% url 'reports' %}"><i class="bi bi-file-earmark-bar-graph"></i>Reports &amp; Exports</a>
+  <a class="{% if active == 'content' %}active{% endif %}" href="{% url 'manage_content' %}"><i class="bi bi-gear"></i>Website Settings</a>
+  <a class="{% if active == 'logs' %}active{% endif %}" href="{% url 'activity_logs' %}"><i class="bi bi-journal-text"></i>Activity Logs</a>
+  <a class="{% if active == 'backups' %}active{% endif %}" href="{% url 'backup_restore' %}"><i class="bi bi-database-check"></i>Backup &amp; Restore</a>
+</aside>

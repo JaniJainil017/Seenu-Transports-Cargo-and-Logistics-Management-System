@@ -1,1 +1,37 @@
-{% extends 'base.html' %}{% block title %}Branches and Coverage | Seenu Transports{% endblock %}{% block content %}<section class="page-hero"><div class="container"><p class="eyebrow">BRANCHES & COVERAGE</p><h1>Check service availability.</h1><p>Branch addresses and confirmed coverage areas will be published here after company details are supplied.</p></div></section><section class="container section"><div class="service-card"><h2 class="h4">Branch information to be added</h2><p class="text-muted">Please contact the company for current branch locations and route availability. Submit your origin and destination to ask about coverage.</p><a class="btn btn-accent" href="{% url 'quote_request' %}">Ask about your route</a></div></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Branches &amp; Coverage | {{ site_settings.company_name|default:'Seenu Transports' }}{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <p class="eyebrow">Branches &amp; Coverage</p>
+    <h1>Our branch network</h1>
+    <p class="lead-sub">Active hubs and dispatch points managed by our operations team.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+    {% if branches %}
+      <div class="row g-4">
+        {% for branch in branches %}
+          <div class="col-md-6 col-lg-4">
+            <div class="service-card">
+              <span class="status mb-2">{{ branch.code }}</span>
+              <h3>{{ branch.name }}</h3>
+              <p class="mb-2"><i class="bi bi-geo-alt text-warning me-1"></i><strong>{{ branch.city }}</strong><br>{{ branch.address }}</p>
+              {% if branch.phone %}<p class="small mb-1"><i class="bi bi-telephone text-warning me-1"></i><a href="tel:{{ branch.phone|cut:' '|cut:'-' }}">{{ branch.phone }}</a></p>{% endif %}
+              {% if branch.email %}<p class="small mb-1"><i class="bi bi-envelope text-warning me-1"></i><a href="mailto:{{ branch.email }}">{{ branch.email }}</a></p>{% endif %}
+              {% if branch.opening_hours %}<p class="small text-muted mb-0"><i class="bi bi-clock me-1"></i>{{ branch.opening_hours }}</p>{% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="service-card">
+        <h3>Branches will appear here</h3>
+        <p class="text-muted mb-3">No branch locations have been published yet. Administrators can add active branches in the Admin Panel. You can still book parcels for any route using our free OSRM distance calculator.</p>
+        <a class="btn btn-accent" href="{% url 'quote_request' %}">Ask About Your Route</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

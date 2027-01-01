@@ -7,3 +7,6 @@ __pycache__/
 !.env.example
 media/
 staticfiles/
+backups/
+.vscode/
+.github/modernize/

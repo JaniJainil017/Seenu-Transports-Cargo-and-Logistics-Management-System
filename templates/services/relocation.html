@@ -1,1 +1,33 @@
-{% extends 'base.html' %}{% block title %}Relocation Services | Seenu Transports{% endblock %}{% block content %}<section class="page-hero"><div class="container"><p class="eyebrow">RELOCATION SERVICES</p><h1>Plan your move with a clear request.</h1><p>Share move locations, preferred dates, item details and any special handling needs for an initial review.</p><a class="btn btn-accent" href="{% url 'quote_request' %}?service=relocation">Request a relocation quote</a></div></section><section class="container section narrow"><h2>Move information</h2><p class="text-muted">Service availability, coverage and pricing depend on the details of each move. Our team can review your requirements and respond with next steps.</p><a class="text-link" href="{% url 'services' %}">Explore all services →</a></section>{% endblock %}
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Relocation | Seenu Transports{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <p class="eyebrow">SERVICE DETAILS</p>
+    <h1>Relocation Services</h1>
+    <p class="lead-sub">Safe, organized moving support for residential and office shifts.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-6">
+        <img src="{% static 'images/service-relocation.jpg' %}" alt="Packed moving boxes" class="img-fluid rounded-3 shadow-sm border">
+      </div>
+      <div class="col-lg-6">
+        <div class="service-card">
+          <h3>Smooth shifting from pickup to delivery</h3>
+          <p class="mb-3">Tell us your origin, destination, preferred date, and item list so our operations team can plan a clean and timely move.</p>
+          <ul class="list-unstyled d-grid gap-2 mb-4 small text-muted">
+            <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Home and office relocation planning</li>
+            <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Careful handling of fragile and bulky items</li>
+            <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Delivery proof confirmation at destination</li>
+          </ul>
+          <a class="btn btn-accent" href="{% url 'quote_request' %}?service=relocation">Request Relocation Quote</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

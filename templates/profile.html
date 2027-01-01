@@ -1,1 +1,34 @@
-{% extends 'base.html' %}{% block title %}My Profile | Seenu Transports{% endblock %}{% block content %}<section class="container form-wrap"><div class="form-card"><p class="eyebrow">ACCOUNT SETTINGS</p><h1>My profile</h1><form method="post">{% csrf_token %}{% for field in form %}<div class="mb-3"><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="field-error">{{ field.errors|striptags }}</div>{% endif %}</div>{% endfor %}<button class="btn btn-accent">Save profile</button></form></div></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}My Profile | Seenu Transports{% endblock %}
+{% block content %}
+<div class="container dashboard-layout">
+  {% if user_is_admin %}
+    {% include 'admin/_sidebar.html' with active='' %}
+  {% elif user_is_staff_only %}
+    {% include 'partials/_staff_sidebar.html' with active='profile' %}
+  {% else %}
+    {% include 'partials/_customer_sidebar.html' with active='profile' %}
+  {% endif %}
+  <section class="dashboard-main">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div>
+        <p class="eyebrow">ACCOUNT SETTINGS</p>
+        <h1>My Profile</h1>
+      </div>
+      <a class="btn btn-outline-navy btn-sm" href="{% url 'password_change' %}"><i class="bi bi-shield-lock me-1"></i>Change Password</a>
+    </div>
+    <div class="form-card" style="max-width:640px">
+      <form method="post" data-loading>{% csrf_token %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="field-error">{{ field.errors|striptags }}</div>{% endif %}
+          </div>
+        {% endfor %}
+        <button class="btn btn-accent px-4" type="submit">Save Profile</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

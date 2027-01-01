@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Assigned Deliveries | Staff Panel{% endblock %}
+{% block content %}
+<div class="container dashboard-layout">
+  {% include 'partials/_staff_sidebar.html' with active='deliveries' %}
+  <section class="dashboard-main">
+    <p class="eyebrow">DELIVERY MANAGEMENT</p>
+    <h1>Assigned Deliveries &amp; Proof</h1>
+    <div class="row g-3 mt-1">
+      {% for delivery, form in delivery_forms %}
+        <div class="col-lg-6">
+          <div class="table-card shipment-card">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <small>{{ delivery.booking.tracking_id|default:'Pending' }}</small>
+                <h3>{{ delivery.booking.receiver_name }}</h3>
+              </div>
+              <span class="status {% if delivery.delivery_status == 'Delivered' %}status-delivered{% endif %}">{{ delivery.delivery_status }}</span>
+            </div>
+            <p class="text-muted small mb-2">{{ delivery.booking.delivery_address }} · {{ delivery.booking.receiver_mobile }}</p>
+            {% if delivery.proof_image %}
+              <div class="mb-2"><a href="{{ delivery.proof_image.url }}" target="_blank" rel="noopener"><img src="{{ delivery.proof_image.url }}" alt="Delivery proof" class="proof-thumb"></a></div>
+            {% endif %}
+            <form method="post" enctype="multipart/form-data" class="row g-2" data-loading>
+              {% csrf_token %}
+              <input type="hidden" name="delivery_id" value="{{ delivery.pk }}">
+              {% for field in form %}
+                <div class="{% if field.name == 'remarks' or field.name == 'proof_image' %}col-12{% else %}col-md-6{% endif %}">
+                  <label class="form-label">{{ field.label }}</label>
+                  {{ field }}
+                  {% if field.errors %}<div class="field-error">{{ field.errors|striptags }}</div>{% endif %}
+                </div>
+              {% endfor %}
+              <div class="col-12 mt-2"><button class="btn btn-accent" type="submit">Save Delivery &amp; Proof</button></div>
+            </form>
+          </div>
+        </div>
+      {% empty %}
+        <div class="col-12"><div class="empty-state border rounded-3"><h4>No assigned deliveries</h4><p>Deliveries assigned to you will appear here.</p></div></div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

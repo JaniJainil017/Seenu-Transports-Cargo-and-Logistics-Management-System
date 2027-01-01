@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Website Content | Admin Panel{% endblock %}
+{% block content %}
+<div class="container dashboard-layout">
+  {% include 'admin/_sidebar.html' with active='content' %}
+  <section class="dashboard-main">
+    <p class="eyebrow">SETTINGS</p>
+    <h1>Website Settings &amp; Content</h1>
+    <div class="form-card mt-3">
+      <form method="post" class="row g-3">{% csrf_token %}
+        {% for field in form %}
+          <div class="{% if field.name in 'address,hero_subtitle,about_body' %}col-12{% else %}col-md-6{% endif %}">
+            <label class="form-label">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="field-error">{{ field.errors|striptags }}</div>{% endif %}
+          </div>
+        {% endfor %}
+        <div class="col-12"><button class="btn btn-accent">Save website content</button></div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

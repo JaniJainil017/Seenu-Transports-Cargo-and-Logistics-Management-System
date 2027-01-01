@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Feedback &amp; Reviews | Seenu Transports{% endblock %}
+{% block content %}
+<div class="container dashboard-layout">
+  {% include 'partials/_customer_sidebar.html' with active='feedback' %}
+  <section class="dashboard-main">
+    <p class="eyebrow">CUSTOMER VOICE</p>
+    <h1>Feedback &amp; Reviews</h1>
+    <div class="row g-4 mt-1">
+      <div class="col-lg-5">
+        <div class="form-card">
+          <h2 class="h5 fw-bold mb-3" style="color:var(--navy)">Submit a review</h2>
+          <form method="post" data-loading>{% csrf_token %}
+            {% for field in form %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<div class="field-error">{{ field.errors|striptags }}</div>{% endif %}
+              </div>
+            {% endfor %}
+            <button class="btn btn-accent w-100" type="submit">Submit Feedback</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <h2 class="h5 fw-bold mb-3" style="color:var(--navy)">Your past reviews</h2>
+        {% for fb in my_feedback %}
+          <div class="service-card mb-3">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+              <span class="star-rating">{% for i in "12345" %}{% if forloop.counter <= fb.rating %}★{% else %}☆{% endif %}{% endfor %}</span>
+              <small class="text-muted">{{ fb.created_at|date:'d M Y' }}</small>
+            </div>
+            <h3 class="mt-2">{{ fb.title }}</h3>
+            <p>{{ fb.comment }}</p>
+            {% if fb.admin_reply %}
+              <div class="alert alert-light border mt-3 mb-0 py-2"><strong>Team reply:</strong> {{ fb.admin_reply }}</div>
+            {% endif %}
+          </div>
+        {% empty %}
+          <div class="empty-state border rounded-3"><h4>No feedback submitted yet</h4><p>Share your experience with a booking to help us improve.</p></div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
